@@ -1,0 +1,280 @@
+:root {
+  --sh-bg: #f8fafc;
+  --sh-surface: #ffffff;
+  --sh-surface-muted: #f1f5f9;
+  --sh-border: #e2e8f0;
+  --sh-ink: #0f172a;
+  --sh-ink-muted: #475569;
+  --sh-ink-subtle: #64748b;
+  --sh-accent: #1d4ed8;
+  --sh-accent-hover: #1e40af;
+  --sh-accent-soft: #eff6ff;
+  --sh-success: #15803d;
+  --sh-warning: #b45309;
+  --sh-danger: #b91c1c;
+  --sh-sidebar-bg: #0f172a;
+  --sh-sidebar-ink: #cbd5e1;
+  --sh-sidebar-active: #1e293b;
+  --sh-radius: 10px;
+}
+
+html, body {
+  font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+  background-color: var(--sh-bg);
+  color: var(--sh-ink);
+  min-height: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6, .sh-display {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  color: var(--sh-ink);
+}
+
+.sh-mono, .sh-tabular {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.sh-topbar {
+  background: var(--sh-surface);
+  border-bottom: 1px solid var(--sh-border);
+  min-height: 64px;
+}
+
+.sh-brand {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+  font-size: 1.125rem;
+  color: var(--sh-ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.sh-nav-link {
+  color: var(--sh-ink-muted);
+  text-decoration: none;
+  font-size: 0.925rem;
+  font-weight: 500;
+  white-space: nowrap;
+  padding: 0.35rem 0;
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.sh-nav-link:hover {
+  color: var(--sh-ink);
+  border-bottom-color: var(--sh-accent);
+}
+
+/* App Shell */
+.sh-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sh-sidebar {
+  width: 260px;
+  flex-shrink: 0;
+  background: var(--sh-sidebar-bg);
+  color: var(--sh-sidebar-ink);
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #1e293b;
+}
+
+.sh-sidebar .sh-sidebar-brand {
+  padding: 1.25rem 1.25rem 1rem;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+  font-size: 1.125rem;
+  color: #ffffff;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sh-sidebar-nav {
+  padding: 1rem 0.75rem;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.sh-sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: 8px;
+  color: var(--sh-sidebar-ink);
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+  margin-bottom: 0.2rem;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sh-sidebar-link:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+}
+
+.sh-sidebar-link.active {
+  background: var(--sh-accent);
+  color: #ffffff;
+}
+
+.sh-sidebar-section {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #94a3b8;
+  padding: 0.75rem 0.85rem 0.35rem;
+  letter-spacing: 0.03em;
+}
+
+.sh-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sh-header {
+  background: var(--sh-surface);
+  border-bottom: 1px solid var(--sh-border);
+  padding: 0.75rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+}
+
+.sh-content {
+  padding: 1.5rem;
+  max-width: 1320px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Single-elevation flat cards */
+.sh-card {
+  background: var(--sh-surface);
+  border: 1px solid var(--sh-border);
+  border-radius: var(--sh-radius);
+  padding: 1.25rem;
+}
+
+.sh-stat-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: var(--sh-ink);
+  line-height: 1.2;
+}
+
+.sh-meta-line {
+  font-size: 0.825rem;
+  color: var(--sh-ink-subtle);
+}
+
+.sh-score-ring {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 6px solid var(--sh-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 1.35rem;
+}
+
+.sh-score-high { border-color: var(--sh-success); color: var(--sh-success); }
+.sh-score-mid { border-color: var(--sh-warning); color: var(--sh-warning); }
+.sh-score-low { border-color: var(--sh-danger); color: var(--sh-danger); }
+
+.sh-status-text {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.sh-status-open, .sh-status-offered, .sh-status-shortlisted { color: var(--sh-success); }
+.sh-status-interview, .sh-status-under_review, .sh-status-paused { color: var(--sh-warning); }
+.sh-status-rejected, .sh-status-closed, .sh-status-withdrawn { color: var(--sh-danger); }
+.sh-status-submitted { color: var(--sh-accent); }
+
+.btn-primary {
+  background-color: var(--sh-accent);
+  border-color: var(--sh-accent);
+}
+.btn-primary:hover, .btn-primary:focus {
+  background-color: var(--sh-accent-hover);
+  border-color: var(--sh-accent-hover);
+}
+
+.sh-table th {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--sh-ink-subtle);
+  border-bottom-color: var(--sh-border);
+  background: var(--sh-bg);
+}
+
+.sh-table td {
+  vertical-align: middle;
+  font-size: 0.9rem;
+  border-bottom-color: var(--sh-border);
+}
+
+.sh-chat-box {
+  height: 440px;
+  overflow-y: auto;
+  background: var(--sh-bg);
+  border: 1px solid var(--sh-border);
+  border-radius: var(--sh-radius);
+  padding: 1rem;
+}
+
+.sh-msg {
+  max-width: 82%;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  margin-bottom: 0.75rem;
+  white-space: pre-wrap;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.sh-msg-user {
+  margin-left: auto;
+  background: var(--sh-accent);
+  color: #ffffff;
+}
+
+.sh-msg-assistant {
+  margin-right: auto;
+  background: var(--sh-surface);
+  border: 1px solid var(--sh-border);
+  color: var(--sh-ink);
+}
+
+.sh-pre-wrap {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@media (max-width: 991.98px) {
+  .sh-sidebar {
+    display: none;
+  }
+  .sh-content {
+    padding: 1rem;
+  }
+}

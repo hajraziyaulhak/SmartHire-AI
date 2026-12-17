@@ -1,0 +1,189 @@
+{% extends "app_shell.html" %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="sh-card mb-4">
+      <h2 class="h5 fw-bold mb-2">Generate Interview Prep</h2>
+      <form id="prepForm">
+        <div class="mb-3">
+          <label for="prepRole" class="form-label small fw-semibold">Target Role</label>
+          <input type="text" id="prepRole" class="form-control" required placeholder="e.g., Senior Python Backend Engineer" />
+        </div>
+        <div class="mb-3">
+          <label for="prepDifficulty" class="form-label small fw-semibold">Seniority Level</label>
+          <select id="prepDifficulty" class="form-select">
+            <option value="entry">Entry</option>
+            <option value="mid" selected>Mid-Level</option>
+            <option value="senior">Senior</option>
+            <option value="lead">Lead / Principal</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label for="prepResume" class="form-label small fw-semibold">Tailor to Resume (Optional)</label>
+          <select id="prepResume" class="form-select"><option value="">-- Optional --</option></select>
+        </div>
+        <div class="mb-3">
+          <label for="prepJob" class="form-label small fw-semibold">Tailor to Open Job (Optional)</label>
+          <select id="prepJob" class="form-select"><option value="">-- Optional --</option></select>
+        </div>
+        <button type="submit" id="prepBtn" class="btn btn-primary w-100">Generate Interview Questions</button>
+      </form>
+    </div>
+
+    <div class="sh-card">
+      <h3 class="h6 fw-bold mb-2">Saved Prep Sessions</h3>
+      <div id="prepHistory" class="small text-secondary">Loading...</div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="sh-card" id="prepDetailCard">
+      <div class="text-center py-5 text-secondary small">
+        Generate an interview preparation kit or select a saved session on the left to practice answers and receive Gemini feedback.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const resumeSel = document.getElementById('prepResume');
+  const jobSel = document.getElementById('prepJob');
+  const historyEl = document.getElementById('prepHistory');
+  const detailCard = document.getElementById('prepDetailCard');
+
+  function renderPrep(prep) {
+    const qData = prep.questions || {};
+    const questions = qData.questions || [];
+    const feedbackMap = {};
+    (prep.practice_feedback || []).forEach(f => { feedbackMap[f.question_id] = f; });
+
+    detailCard.innerHTML = `
+      <div class="pb-3 border-bottom mb-3">
+        <div class="sh-meta-line text-capitalize">${SmartHire.escapeHtml(prep.difficulty)} Level · ${SmartHire.formatDate(prep.created_at)}</div>
+        <h2 class="h5 fw-bold mb-1">${SmartHire.escapeHtml(prep.target_role)}</h2>
+        <p class="small text-secondary mb-0">${SmartHire.escapeHtml(qData.role_overview || '')}</p>
+      </div>
+      ${questions.map(q => {
+        const savedFb = feedbackMap[q.id];
+        return `
+          <div class="p-3 border rounded mb-3">
+            <div class="sh-meta-line mb-1">${SmartHire.escapeHtml(q.category)}</div>
+            <h3 class="h6 fw-bold mb-2">${SmartHire.escapeHtml(q.question)}</h3>
+            <p class="small text-secondary mb-2"><strong>Why asked:</strong> ${SmartHire.escapeHtml(q.why_asked)}</p>
+            <details class="mb-2">
+              <summary class="small fw-semibold text-primary" style="cursor:pointer">View Strong Answer Framework</summary>
+              <div class="small text-secondary mt-2">${SmartHire.escapeHtml(q.strong_answer_framework)}</div>
+            </details>
+            <div class="mt-2">
+              <textarea class="form-control form-control-sm mb-2 js-practice-input" data-qid="${q.id}" rows="3" placeholder="Draft your practice answer...">${savedFb ? SmartHire.escapeHtml(savedFb.answer) : ''}</textarea>
+              <button class="btn btn-outline-primary btn-sm js-eval-btn" data-prepid="${prep.id}" data-qid="${q.id}">Evaluate Answer with AI</button>
+            </div>
+            ${savedFb ? `
+              <div class="mt-3 p-2 bg-light border rounded small">
+                <div class="fw-bold mb-1">Score: <span class="sh-mono">${savedFb.feedback.score}/100</span></div>
+                <div class="text-secondary mb-1"><strong>Tip:</strong> ${SmartHire.escapeHtml(savedFb.feedback.coaching_tip)}</div>
+                <div class="text-secondary"><strong>Stronger sample:</strong> ${SmartHire.escapeHtml(savedFb.feedback.improved_sample_answer)}</div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('')}
+    `;
+
+    detailCard.querySelectorAll('.js-eval-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const qid = Number(btn.dataset.qid);
+        const textarea = detailCard.querySelector(`.js-practice-input[data-qid="${qid}"]`);
+        const answer = textarea ? textarea.value.trim() : '';
+        SmartHire.setButtonLoading(btn, true, 'Scoring...');
+        try {
+          const d = await SmartHire.api(`/api/ai/interview-prep/${btn.dataset.prepid}/evaluate`, {
+            method: 'POST',
+            body: { question_id: qid, answer },
+          });
+          SmartHire.showToast('Practice answer evaluated.', 'success');
+          renderPrep(d.prep);
+        } catch (err) {
+          SmartHire.showToast(err.message, 'error');
+          SmartHire.setButtonLoading(btn, false);
+        }
+      });
+    });
+  }
+
+  async function loadPreps() {
+    const d = await SmartHire.api('/api/ai/interview-prep');
+    const preps = d.preps || [];
+    if (!preps.length) {
+      historyEl.innerHTML = 'No saved interview prep sessions yet.';
+      return;
+    }
+    historyEl.innerHTML = preps.map(p => `
+      <div class="py-2 border-bottom d-flex justify-content-between align-items-center gap-2">
+        <div class="text-truncate">
+          <div class="fw-semibold text-dark text-truncate">${SmartHire.escapeHtml(p.target_role)}</div>
+          <div class="text-muted text-capitalize">${SmartHire.escapeHtml(p.difficulty)} · ${SmartHire.formatDate(p.created_at)}</div>
+        </div>
+        <button class="btn btn-outline-secondary btn-sm js-open-prep" data-id="${p.id}">Open</button>
+      </div>
+    `).join('');
+
+    historyEl.querySelectorAll('.js-open-prep').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const found = preps.find(p => String(p.id) === btn.dataset.id);
+        if (found) renderPrep(found);
+      });
+    });
+  }
+
+  try {
+    const [resData, jobData] = await Promise.all([
+      SmartHire.api('/api/resumes'),
+      SmartHire.api('/api/jobs'),
+    ]);
+    (resData.resumes || []).forEach(r => {
+      const opt = document.createElement('option');
+      opt.value = r.id;
+      opt.textContent = r.title;
+      resumeSel.appendChild(opt);
+    });
+    (jobData.jobs || []).forEach(j => {
+      const opt = document.createElement('option');
+      opt.value = j.id;
+      opt.textContent = `${j.title} — ${j.company_name}`;
+      jobSel.appendChild(opt);
+    });
+    await loadPreps();
+  } catch (err) {
+    SmartHire.showToast(err.message, 'error');
+  }
+
+  document.getElementById('prepForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('prepBtn');
+    SmartHire.setButtonLoading(btn, true, 'Generating...');
+    try {
+      const d = await SmartHire.api('/api/ai/interview-prep', {
+        method: 'POST',
+        body: {
+          target_role: document.getElementById('prepRole').value.trim(),
+          difficulty: document.getElementById('prepDifficulty').value,
+          resume_id: resumeSel.value ? Number(resumeSel.value) : null,
+          job_id: jobSel.value ? Number(jobSel.value) : null,
+        },
+      });
+      SmartHire.showToast('Interview prep ready.', 'success');
+      renderPrep(d.prep);
+      loadPreps();
+    } catch (err) {
+      SmartHire.showToast(err.message, 'error');
+    } finally {
+      SmartHire.setButtonLoading(btn, false);
+    }
+  });
+});
+</script>
+{% endblock %}

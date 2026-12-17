@@ -1,0 +1,113 @@
+{% extends "app_shell.html" %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="sh-card">
+      <h2 class="h5 fw-bold mb-3">Profile Details</h2>
+      <form id="profileForm">
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Full Name</label>
+            <input type="text" id="profName" class="form-control" required value="{{ current_user.full_name }}" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Email (Read-only)</label>
+            <input type="email" class="form-control" value="{{ current_user.email }}" disabled />
+          </div>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Location</label>
+            <input type="text" id="profLocation" class="form-control" value="{{ current_user.location or '' }}" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Company Name</label>
+            <input type="text" id="profCompany" class="form-control" value="{{ current_user.company_name or '' }}" />
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Professional Headline</label>
+          <input type="text" id="profHeadline" class="form-control" value="{{ current_user.headline or '' }}" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Skills (comma-separated)</label>
+          <input type="text" id="profSkills" class="form-control" value="{{ (current_user.skills_json or []) | join(', ') }}" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Bio / Summary</label>
+          <textarea id="profBio" class="form-control" rows="3">{{ current_user.bio or '' }}</textarea>
+        </div>
+        <button type="submit" id="saveProfileBtn" class="btn btn-primary btn-sm px-4">Save Profile</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="sh-card">
+      <h2 class="h5 fw-bold mb-3">Change Password</h2>
+      <form id="passwordForm">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Current Password</label>
+          <input type="password" id="pwCurrent" class="form-control" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">New Password (min 8 chars)</label>
+          <input type="password" id="pwNew" class="form-control" required minlength="8" />
+        </div>
+        <button type="submit" id="savePwBtn" class="btn btn-outline-dark btn-sm px-4">Update Password</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('profileForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('saveProfileBtn');
+    SmartHire.setButtonLoading(btn, true, 'Saving...');
+    try {
+      await SmartHire.api('/api/account/profile', {
+        method: 'PATCH',
+        body: {
+          full_name: document.getElementById('profName').value.trim(),
+          location: document.getElementById('profLocation').value.trim(),
+          company_name: document.getElementById('profCompany').value.trim(),
+          headline: document.getElementById('profHeadline').value.trim(),
+          skills: document.getElementById('profSkills').value,
+          bio: document.getElementById('profBio').value.trim(),
+        },
+      });
+      SmartHire.showToast('Profile saved.', 'success');
+    } catch (err) {
+      SmartHire.showToast(err.message, 'error');
+    } finally {
+      SmartHire.setButtonLoading(btn, false);
+    }
+  });
+
+  document.getElementById('passwordForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('savePwBtn');
+    SmartHire.setButtonLoading(btn, true, 'Updating...');
+    try {
+      await SmartHire.api('/api/account/password', {
+        method: 'POST',
+        body: {
+          current_password: document.getElementById('pwCurrent').value,
+          new_password: document.getElementById('pwNew').value,
+        },
+      });
+      e.target.reset();
+      SmartHire.showToast('Password updated.', 'success');
+    } catch (err) {
+      SmartHire.showToast(err.message, 'error');
+    } finally {
+      SmartHire.setButtonLoading(btn, false);
+    }
+  });
+});
+</script>
+{% endblock %}

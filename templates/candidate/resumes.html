@@ -1,0 +1,177 @@
+{% extends "app_shell.html" %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="sh-card">
+      <h2 class="h5 fw-bold mb-2">Upload Resume (PDF or DOCX)</h2>
+      <p class="small text-secondary mb-3">
+        Files are validated, stored privately outside public static routes, and parsed directly via PyMuPDF or python-docx.
+      </p>
+      <form id="uploadResumeForm">
+        <div class="mb-3">
+          <label for="resumeTitle" class="form-label small fw-semibold">Resume Label</label>
+          <input type="text" id="resumeTitle" class="form-control" placeholder="e.g., Senior Backend Engineer 2026" />
+        </div>
+        <div class="mb-3">
+          <label for="resumeFile" class="form-label small fw-semibold">Select PDF or DOCX File (max 10 MB)</label>
+          <input type="file" id="resumeFile" class="form-control" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required />
+        </div>
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" id="resumeSearchable" checked />
+          <label class="form-check-label small" for="resumeSearchable">
+            Allow verified recruiters to discover this resume in talent search
+          </label>
+        </div>
+        <button type="submit" id="uploadBtn" class="btn btn-primary w-100">Upload &amp; Extract Text</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="sh-card">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 fw-bold mb-0">Stored Resumes</h2>
+        <span class="small text-muted" id="resumeCountLabel">0 files</span>
+      </div>
+      <div id="resumesContainer" class="small text-secondary">Loading resumes...</div>
+    </div>
+  </div>
+</div>
+
+<!-- Extracted Text Modal -->
+<div class="modal fade" id="resumePreviewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="previewModalTitle">Extracted Resume Text</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <pre id="previewModalText" class="sh-pre-wrap small bg-light p-3 rounded border mb-0"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const container = document.getElementById('resumesContainer');
+  const countLabel = document.getElementById('resumeCountLabel');
+  const modalEl = document.getElementById('resumePreviewModal');
+  const previewModal = new bootstrap.Modal(modalEl);
+
+  async function loadResumes() {
+    const data = await SmartHire.api('/api/resumes');
+    const items = data.resumes || [];
+    countLabel.textContent = `${items.length} file${items.length === 1 ? '' : 's'}`;
+    if (!items.length) {
+      container.innerHTML = '<div class="py-4 text-center text-muted">No resumes uploaded yet. Upload a PDF or DOCX on the left to begin.</div>';
+      return;
+    }
+    container.innerHTML = items.map(r => `
+      <div class="py-3 border-bottom">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+          <div>
+            <div class="fw-bold text-dark">
+              ${SmartHire.escapeHtml(r.title)}
+              ${r.is_primary ? '<span class="text-primary small ms-2 fw-semibold">· Primary</span>' : ''}
+            </div>
+            <div class="sh-meta-line">
+              ${SmartHire.escapeHtml(r.file_type.toUpperCase())} · ${SmartHire.formatBytes(r.file_size_bytes)} · ${r.text_length} chars extracted · ${SmartHire.formatDate(r.created_at)}
+            </div>
+            ${(r.parsed_skills && r.parsed_skills.length) ? `<div class="small text-secondary mt-1">Skills: ${SmartHire.escapeHtml(r.parsed_skills.slice(0, 8).join(', '))}</div>` : ''}
+          </div>
+          <div class="d-flex flex-wrap gap-1">
+            <button class="btn btn-outline-secondary btn-sm js-preview" data-id="${r.id}">Text</button>
+            <a class="btn btn-outline-secondary btn-sm" href="/api/resumes/${r.id}/download">Download</a>
+            ${!r.is_primary ? `<button class="btn btn-outline-primary btn-sm js-primary" data-id="${r.id}">Set Primary</button>` : ''}
+            <button class="btn btn-outline-secondary btn-sm js-toggle-search" data-id="${r.id}" data-search="${r.is_searchable ? '1' : '0'}">
+              ${r.is_searchable ? 'Searchable' : 'Private'}
+            </button>
+            <button class="btn btn-outline-danger btn-sm js-delete" data-id="${r.id}">Delete</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    container.querySelectorAll('.js-preview').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        try {
+          const d = await SmartHire.api(`/api/resumes/${btn.dataset.id}`);
+          document.getElementById('previewModalTitle').textContent = d.resume.title;
+          document.getElementById('previewModalText').textContent = d.resume.extracted_text || '';
+          previewModal.show();
+        } catch (err) {
+          SmartHire.showToast(err.message, 'error');
+        }
+      });
+    });
+
+    container.querySelectorAll('.js-primary').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        try {
+          await SmartHire.api(`/api/resumes/${btn.dataset.id}`, { method: 'PATCH', body: { is_primary: true } });
+          SmartHire.showToast('Primary resume updated.', 'success');
+          loadResumes();
+        } catch (err) {
+          SmartHire.showToast(err.message, 'error');
+        }
+      });
+    });
+
+    container.querySelectorAll('.js-toggle-search').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const nextVal = btn.dataset.search !== '1';
+        try {
+          await SmartHire.api(`/api/resumes/${btn.dataset.id}`, { method: 'PATCH', body: { is_searchable: nextVal } });
+          SmartHire.showToast(nextVal ? 'Resume enabled in talent search.' : 'Resume set to private.', 'success');
+          loadResumes();
+        } catch (err) {
+          SmartHire.showToast(err.message, 'error');
+        }
+      });
+    });
+
+    container.querySelectorAll('.js-delete').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        try {
+          await SmartHire.api(`/api/resumes/${btn.dataset.id}`, { method: 'DELETE' });
+          SmartHire.showToast('Resume removed.', 'success');
+          loadResumes();
+        } catch (err) {
+          SmartHire.showToast(err.message, 'error');
+        }
+      });
+    });
+  }
+
+  document.getElementById('uploadResumeForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('uploadBtn');
+    const fileInput = document.getElementById('resumeFile');
+    if (!fileInput.files.length) return;
+    const fd = new FormData();
+    fd.append('file', fileInput.files[0]);
+    fd.append('title', document.getElementById('resumeTitle').value.trim());
+    fd.append('is_searchable', document.getElementById('resumeSearchable').checked ? 'true' : 'false');
+
+    SmartHire.setButtonLoading(btn, true, 'Parsing & storing...');
+    try {
+      await SmartHire.api('/api/resumes', { method: 'POST', body: fd });
+      SmartHire.showToast('Resume uploaded and text extracted successfully.', 'success');
+      e.target.reset();
+      document.getElementById('resumeSearchable').checked = true;
+      await loadResumes();
+    } catch (err) {
+      SmartHire.showToast(err.message, 'error');
+    } finally {
+      SmartHire.setButtonLoading(btn, false);
+    }
+  });
+
+  loadResumes().catch(err => SmartHire.showToast(err.message, 'error'));
+});
+</script>
+{% endblock %}

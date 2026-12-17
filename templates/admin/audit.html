@@ -1,0 +1,113 @@
+{% extends "app_shell.html" %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="sh-card h-100">
+      <div class="small text-secondary mb-1">MySQL Connectivity</div>
+      <div class="fw-bold" id="healthDb">Checking...</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="sh-card h-100">
+      <div class="small text-secondary mb-1">Gemini API Key</div>
+      <div class="fw-bold" id="healthGemini">Checking...</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="sh-card h-100">
+      <div class="small text-secondary mb-1">Private Resume Storage</div>
+      <div class="fw-bold" id="healthStorage">Checking...</div>
+    </div>
+  </div>
+</div>
+
+<div class="sh-card mb-4">
+  <h2 class="h6 fw-bold mb-3">Recent Platform AI Analyses</h2>
+  <div class="table-responsive">
+    <table class="table sh-table mb-0">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Type</th>
+          <th>Target</th>
+          <th>ATS / Match</th>
+          <th>Model</th>
+          <th>Timestamp</th>
+          <th class="text-end">Report</th>
+        </tr>
+      </thead>
+      <tbody id="adminAnalysesBody">
+        <tr><td colspan="7" class="text-secondary small py-3">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="sh-card">
+  <h2 class="h6 fw-bold mb-3">Security &amp; Activity Audit Log</h2>
+  <div class="table-responsive">
+    <table class="table sh-table mb-0">
+      <thead>
+        <tr>
+          <th>Action</th>
+          <th>Actor</th>
+          <th>Target</th>
+          <th>IP</th>
+          <th>Timestamp</th>
+        </tr>
+      </thead>
+      <tbody id="adminAuditBody">
+        <tr><td colspan="5" class="text-secondary small py-3">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  try {
+    const [health, analysesData, auditData] = await Promise.all([
+      SmartHire.api('/api/health'),
+      SmartHire.api('/api/admin/analyses'),
+      SmartHire.api('/api/admin/audit-logs'),
+    ]);
+
+    document.getElementById('healthDb').textContent = health.database ? `Connected (${health.mysql_version || 'MySQL'})` : 'Disconnected';
+    document.getElementById('healthGemini').textContent = health.gemini_configured ? 'Configured on server' : 'Not configured';
+    document.getElementById('healthStorage').textContent = health.upload_dir_ready ? 'Writable (private dir)' : 'Unavailable';
+
+    const analyses = analysesData.analyses || [];
+    document.getElementById('adminAnalysesBody').innerHTML = analyses.length
+      ? analyses.slice(0, 25).map(a => `
+          <tr>
+            <td class="sh-mono">#${a.id}</td>
+            <td class="small text-capitalize">${SmartHire.escapeHtml((a.analysis_type || '').replace('_', ' '))}</td>
+            <td class="small">${SmartHire.escapeHtml(a.target_job_title || '—')}</td>
+            <td class="sh-mono">${a.match_score ?? a.ats_score ?? '—'}</td>
+            <td class="sh-mono small">${SmartHire.escapeHtml(a.model_name)}</td>
+            <td class="sh-mono small">${SmartHire.formatDate(a.created_at)}</td>
+            <td class="text-end"><a href="/api/analyses/${a.id}/report.pdf" class="btn btn-outline-dark btn-sm">PDF</a></td>
+          </tr>
+        `).join('')
+      : '<tr><td colspan="7" class="text-center text-secondary small py-3">No analyses yet.</td></tr>';
+
+    const logs = auditData.audit_logs || [];
+    document.getElementById('adminAuditBody').innerHTML = logs.length
+      ? logs.slice(0, 40).map(l => `
+          <tr>
+            <td class="sh-mono small fw-semibold">${SmartHire.escapeHtml(l.action)}</td>
+            <td class="small">${SmartHire.escapeHtml(l.actor_email || 'system')}</td>
+            <td class="small text-secondary">${SmartHire.escapeHtml(l.target_type || '—')} ${l.target_id ? '#' + l.target_id : ''}</td>
+            <td class="sh-mono small text-muted">${SmartHire.escapeHtml(l.ip_address || '—')}</td>
+            <td class="sh-mono small">${SmartHire.formatDate(l.created_at)}</td>
+          </tr>
+        `).join('')
+      : '<tr><td colspan="5" class="text-center text-secondary small py-3">No audit logs recorded.</td></tr>';
+  } catch (err) {
+    SmartHire.showToast(err.message, 'error');
+  }
+});
+</script>
+{% endblock %}

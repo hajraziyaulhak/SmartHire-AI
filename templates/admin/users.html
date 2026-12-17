@@ -1,0 +1,131 @@
+{% extends "app_shell.html" %}
+{% block content %}
+<div class="sh-card mb-4">
+  <form id="adminUserFilterForm" class="row g-2 align-items-end">
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Search Name, Email, or Company</label>
+      <input type="text" id="usrQ" class="form-control form-control-sm" placeholder="Search..." />
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Role</label>
+      <select id="usrRole" class="form-select form-select-sm">
+        <option value="">All Roles</option>
+        <option value="candidate">Candidate</option>
+        <option value="recruiter">Recruiter</option>
+        <option value="admin">Administrator</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-primary btn-sm w-100">Filter</button>
+    </div>
+  </form>
+</div>
+
+<div class="sh-card">
+  <div class="table-responsive">
+    <table class="table sh-table mb-0">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Role</th>
+          <th>Company / Headline</th>
+          <th>Status</th>
+          <th>Joined</th>
+          <th class="text-end">Controls</th>
+        </tr>
+      </thead>
+      <tbody id="adminUsersBody">
+        <tr><td colspan="6" class="text-secondary small py-4">Loading users...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const tbody = document.getElementById('adminUsersBody');
+
+  async function loadUsers() {
+    const params = new URLSearchParams();
+    const q = document.getElementById('usrQ').value.trim();
+    const role = document.getElementById('usrRole').value;
+    if (q) params.set('q', q);
+    if (role) params.set('role', role);
+
+    const d = await SmartHire.api('/api/admin/users?' + params.toString());
+    const users = d.users || [];
+    if (!users.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-secondary small py-4">No users found.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = users.map(u => `
+      <tr>
+        <td>
+          <div class="fw-semibold">${SmartHire.escapeHtml(u.full_name)}</div>
+          <div class="small text-muted">${SmartHire.escapeHtml(u.email)}</div>
+        </td>
+        <td>
+          <select class="form-select form-select-sm js-role-sel" data-id="${u.id}" style="width:auto">
+            <option value="candidate" ${u.role === 'candidate' ? 'selected' : ''}>Candidate</option>
+            <option value="recruiter" ${u.role === 'recruiter' ? 'selected' : ''}>Recruiter</option>
+            <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
+          </select>
+        </td>
+        <td class="small text-secondary">${SmartHire.escapeHtml(u.company_name || u.headline || '—')}</td>
+        <td>
+          <span class="sh-status-text ${u.is_active ? 'sh-status-open' : 'sh-status-closed'}">
+            ${u.is_active ? 'Active' : 'Suspended'}
+          </span>
+        </td>
+        <td class="sh-mono small">${SmartHire.formatDate(u.created_at)}</td>
+        <td class="text-end">
+          <button class="btn btn-sm ${u.is_active ? 'btn-outline-danger' : 'btn-outline-success'} js-toggle-active" data-id="${u.id}" data-next="${u.is_active ? '0' : '1'}">
+            ${u.is_active ? 'Deactivate' : 'Activate'}
+          </button>
+        </td>
+      </tr>
+    `).join('');
+
+    tbody.querySelectorAll('.js-role-sel').forEach(sel => {
+      sel.addEventListener('change', async () => {
+        try {
+          await SmartHire.api(`/api/admin/users/${sel.dataset.id}`, {
+            method: 'PATCH',
+            body: { role: sel.value },
+          });
+          SmartHire.showToast('User role updated.', 'success');
+          loadUsers();
+        } catch (err) {
+          SmartHire.showToast(err.message, 'error');
+          loadUsers();
+        }
+      });
+    });
+
+    tbody.querySelectorAll('.js-toggle-active').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        try {
+          await SmartHire.api(`/api/admin/users/${btn.dataset.id}`, {
+            method: 'PATCH',
+            body: { is_active: btn.dataset.next === '1' },
+          });
+          SmartHire.showToast('User status updated.', 'success');
+          loadUsers();
+        } catch (err) {
+          SmartHire.showToast(err.message, 'error');
+        }
+      });
+    });
+  }
+
+  document.getElementById('adminUserFilterForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    loadUsers().catch(err => SmartHire.showToast(err.message, 'error'));
+  });
+
+  loadUsers().catch(err => SmartHire.showToast(err.message, 'error'));
+});
+</script>
+{% endblock %}

@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title or 'Workspace' }} — SmartHire AI{% endblock %}
+
+{% macro sidebar_nav(role, active_nav) %}
+  {% if role == 'candidate' %}
+    <div class="sh-sidebar-section">Candidate Workspace</div>
+    <a href="/candidate/dashboard" class="sh-sidebar-link {% if active_nav == 'dashboard' %}active{% endif %}">
+      <i class="bi bi-grid"></i><span>Overview</span>
+    </a>
+    <a href="/candidate/resumes" class="sh-sidebar-link {% if active_nav == 'resumes' %}active{% endif %}">
+      <i class="bi bi-file-earmark-text"></i><span>My Resumes</span>
+    </a>
+    <a href="/candidate/analyzer" class="sh-sidebar-link {% if active_nav == 'analyzer' %}active{% endif %}">
+      <i class="bi bi-cpu"></i><span>ATS & Job Match</span>
+    </a>
+    <a href="/candidate/improver" class="sh-sidebar-link {% if active_nav == 'improver' %}active{% endif %}">
+      <i class="bi bi-pencil-square"></i><span>Resume Improver</span>
+    </a>
+    <a href="/candidate/jobs" class="sh-sidebar-link {% if active_nav == 'jobs' %}active{% endif %}">
+      <i class="bi bi-briefcase"></i><span>Open Jobs</span>
+    </a>
+    <a href="/candidate/applications" class="sh-sidebar-link {% if active_nav == 'applications' %}active{% endif %}">
+      <i class="bi bi-kanban"></i><span>Applications</span>
+    </a>
+    <a href="/candidate/interview-prep" class="sh-sidebar-link {% if active_nav == 'interview' %}active{% endif %}">
+      <i class="bi bi-mic"></i><span>Interview Prep</span>
+    </a>
+    <a href="/candidate/assistant" class="sh-sidebar-link {% if active_nav == 'assistant' %}active{% endif %}">
+      <i class="bi bi-chat-dots"></i><span>Career Assistant</span>
+    </a>
+    <a href="/candidate/history" class="sh-sidebar-link {% if active_nav == 'history' %}active{% endif %}">
+      <i class="bi bi-clock-history"></i><span>Analysis History</span>
+    </a>
+  {% elif role == 'recruiter' %}
+    <div class="sh-sidebar-section">Recruiter Workspace</div>
+    <a href="/recruiter/dashboard" class="sh-sidebar-link {% if active_nav == 'dashboard' %}active{% endif %}">
+      <i class="bi bi-grid"></i><span>Overview</span>
+    </a>
+    <a href="/recruiter/jobs" class="sh-sidebar-link {% if active_nav == 'jobs' %}active{% endif %}">
+      <i class="bi bi-briefcase"></i><span>Job Postings</span>
+    </a>
+    <a href="/recruiter/applicants" class="sh-sidebar-link {% if active_nav == 'applicants' %}active{% endif %}">
+      <i class="bi bi-people"></i><span>Applicant Pipeline</span>
+    </a>
+    <a href="/recruiter/candidates" class="sh-sidebar-link {% if active_nav == 'candidates' %}active{% endif %}">
+      <i class="bi bi-search"></i><span>Search & Compare</span>
+    </a>
+  {% elif role == 'admin' %}
+    <div class="sh-sidebar-section">Administration</div>
+    <a href="/admin/dashboard" class="sh-sidebar-link {% if active_nav == 'dashboard' %}active{% endif %}">
+      <i class="bi bi-bar-chart-line"></i><span>Platform Analytics</span>
+    </a>
+    <a href="/admin/users" class="sh-sidebar-link {% if active_nav == 'users' %}active{% endif %}">
+      <i class="bi bi-person-gear"></i><span>User Management</span>
+    </a>
+    <a href="/admin/jobs" class="sh-sidebar-link {% if active_nav == 'jobs' %}active{% endif %}">
+      <i class="bi bi-briefcase"></i><span>Job Moderation</span>
+    </a>
+    <a href="/admin/audit" class="sh-sidebar-link {% if active_nav == 'audit' %}active{% endif %}">
+      <i class="bi bi-shield-check"></i><span>Audit & Health</span>
+    </a>
+  {% endif %}
+
+  <div class="sh-sidebar-section mt-3">Account</div>
+  <a href="/notifications" class="sh-sidebar-link {% if active_nav == 'notifications' %}active{% endif %}">
+    <i class="bi bi-bell"></i><span>Notifications</span>
+  </a>
+  <a href="/account" class="sh-sidebar-link {% if active_nav == 'account' %}active{% endif %}">
+    <i class="bi bi-sliders"></i><span>Profile & Security</span>
+  </a>
+{% endmacro %}
+
+{% block body %}
+<div class="sh-shell">
+  <!-- Desktop Sidebar -->
+  <aside class="sh-sidebar">
+    <a href="/dashboard" class="sh-sidebar-brand">
+      <span>SmartHire AI</span>
+    </a>
+    <nav class="sh-sidebar-nav">
+      {{ sidebar_nav(current_user.role, active_nav) }}
+    </nav>
+    <div class="p-3 border-top border-secondary border-opacity-25">
+      <div class="small text-white fw-semibold text-truncate">{{ current_user.full_name }}</div>
+      <div class="small text-secondary text-capitalize">{{ current_user.role }}</div>
+      <button class="btn btn-outline-light btn-sm w-100 mt-2 js-logout-btn" type="button">
+        Sign Out
+      </button>
+    </div>
+  </aside>
+
+  <!-- Mobile Offcanvas Drawer -->
+  <div class="offcanvas offcanvas-start bg-dark text-white" tabindex="-1" id="shMobileDrawer" aria-labelledby="shMobileDrawerLabel">
+    <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
+      <h5 class="offcanvas-title text-white" id="shMobileDrawerLabel">SmartHire AI</h5>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column">
+      <nav class="flex-grow-1">
+        {{ sidebar_nav(current_user.role, active_nav) }}
+      </nav>
+      <div class="pt-3 border-top border-secondary border-opacity-25">
+        <div class="small fw-semibold">{{ current_user.full_name }}</div>
+        <div class="small text-secondary text-capitalize mb-2">{{ current_user.role }}</div>
+        <button class="btn btn-outline-light btn-sm w-100 js-logout-btn" type="button">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Viewport -->
+  <div class="sh-main">
+    <header class="sh-header">
+      <div class="d-flex align-items-center gap-3 min-w-0">
+        <button
+          class="btn btn-outline-secondary btn-sm d-lg-none"
+          type="button"
+          data-bs-toggle="offcanvas"
+          data-bs-target="#shMobileDrawer"
+          aria-label="Open navigation menu"
+        >
+          <i class="bi bi-list"></i>
+        </button>
+        <div class="text-truncate">
+          <span class="text-muted small">{{ current_user.role | capitalize }}</span>
+          <span class="text-muted mx-1">/</span>
+          <span class="fw-semibold">{{ page_title }}</span>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-2 flex-shrink-0">
+        <div class="dropdown">
+          <button
+            class="btn btn-outline-secondary btn-sm position-relative"
+            type="button"
+            data-bs-toggle="dropdown"
+            aria-expanded="false"
+            aria-label="Notifications"
+          >
+            <i class="bi bi-bell"></i>
+            <span
+              id="sh-notif-count"
+              class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none"
+              style="font-size: 0.65rem;"
+            >0</span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end shadow-sm p-0" style="width: 300px;">
+            <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
+              <span class="fw-semibold small">Notifications</span>
+              <a href="/notifications" class="small text-decoration-none">View all</a>
+            </div>
+            <div id="sh-notif-dropdown-list">
+              <div class="px-3 py-2 text-muted small">Loading...</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dropdown">
+          <button
+            class="btn btn-light border btn-sm dropdown-toggle text-nowrap"
+            type="button"
+            data-bs-toggle="dropdown"
+            aria-expanded="false"
+          >
+            {{ current_user.full_name }}
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><span class="dropdown-item-text small text-muted">{{ current_user.email }}</span></li>
+            <li><hr class="dropdown-divider" /></li>
+            <li><a class="dropdown-item" href="/account">Profile & Security</a></li>
+            <li><a class="dropdown-item" href="/notifications">Notifications</a></li>
+            <li><hr class="dropdown-divider" /></li>
+            <li><button class="dropdown-item text-danger js-logout-btn" type="button">Sign Out</button></li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <main class="sh-content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

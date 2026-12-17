@@ -1,0 +1,8 @@
+{
+  "name": "SmartHire AI",
+  "description": "AI-powered recruitment platform with resume parsing, ATS scoring, job matching, interview preparation, and role-based dashboards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

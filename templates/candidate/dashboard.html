@@ -1,0 +1,122 @@
+{% extends "app_shell.html" %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Welcome back, {{ current_user.full_name }}</h1>
+    <p class="text-secondary small mb-0">Track your resume readiness, ATS audits, and active job applications.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="/candidate/resumes" class="btn btn-outline-secondary btn-sm">Upload Resume</a>
+    <a href="/candidate/analyzer" class="btn btn-primary btn-sm">Run ATS Analysis</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="sh-card h-100">
+      <div class="small text-secondary mb-1">Uploaded Resumes</div>
+      <div class="sh-stat-value" id="statResumes">—</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="sh-card h-100">
+      <div class="small text-secondary mb-1">Latest ATS Score</div>
+      <div class="sh-stat-value" id="statAts">—</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="sh-card h-100">
+      <div class="small text-secondary mb-1">Saved Analyses</div>
+      <div class="sh-stat-value" id="statAnalyses">—</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="sh-card h-100">
+      <div class="small text-secondary mb-1">Active Applications</div>
+      <div class="sh-stat-value" id="statApps">—</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="sh-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0">Recent Analyses</h2>
+        <a href="/candidate/history" class="small text-decoration-none">View history</a>
+      </div>
+      <div id="recentAnalysesList" class="small text-secondary">Loading...</div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="sh-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0">Recent Applications</h2>
+        <a href="/candidate/applications" class="small text-decoration-none">Track all</a>
+      </div>
+      <div id="recentAppsList" class="small text-secondary">Loading...</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  try {
+    const [resData, anaData, appData] = await Promise.all([
+      SmartHire.api('/api/resumes'),
+      SmartHire.api('/api/analyses'),
+      SmartHire.api('/api/applications'),
+    ]);
+    const resumes = resData.resumes || [];
+    const analyses = anaData.analyses || [];
+    const apps = appData.applications || [];
+
+    document.getElementById('statResumes').textContent = resumes.length;
+    document.getElementById('statAnalyses').textContent = analyses.length;
+    document.getElementById('statApps').textContent = apps.filter(a => a.status !== 'withdrawn').length;
+
+    const latestAts = analyses.find(a => a.ats_score !== null && a.ats_score !== undefined);
+    document.getElementById('statAts').textContent = latestAts ? `${latestAts.ats_score}/100` : '—';
+
+    const aEl = document.getElementById('recentAnalysesList');
+    if (!analyses.length) {
+      aEl.innerHTML = '<div class="py-3">No analyses yet. <a href="/candidate/analyzer">Run your first ATS check</a>.</div>';
+    } else {
+      aEl.innerHTML = analyses.slice(0, 5).map(a => `
+        <div class="py-2 border-bottom d-flex justify-content-between align-items-center gap-2">
+          <div class="text-truncate">
+            <div class="fw-semibold text-dark text-truncate">${SmartHire.escapeHtml(a.target_job_title || a.resume_title || 'Analysis')}</div>
+            <div class="text-muted">${SmartHire.escapeHtml((a.analysis_type || '').replace('_', ' '))} · ${SmartHire.formatDate(a.created_at)}</div>
+          </div>
+          <div class="d-flex align-items-center gap-2 flex-shrink-0">
+            <span class="sh-mono fw-semibold">${a.match_score ?? a.ats_score ?? '—'}${a.match_score != null ? '%' : a.ats_score != null ? '/100' : ''}</span>
+            <a href="/api/analyses/${a.id}/report.pdf" class="btn btn-outline-secondary btn-sm">PDF</a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    const appEl = document.getElementById('recentAppsList');
+    if (!apps.length) {
+      appEl.innerHTML = '<div class="py-3">No job applications yet. <a href="/candidate/jobs">Browse open roles</a>.</div>';
+    } else {
+      appEl.innerHTML = apps.slice(0, 5).map(app => `
+        <div class="py-2 border-bottom d-flex justify-content-between align-items-center gap-2">
+          <div class="text-truncate">
+            <div class="fw-semibold text-dark text-truncate">${SmartHire.escapeHtml(app.job_title)}</div>
+            <div class="text-muted">${SmartHire.escapeHtml(app.company_name)} · ${SmartHire.formatDate(app.created_at)}</div>
+          </div>
+          <span class="sh-status-text sh-status-${SmartHire.escapeHtml(app.status)} text-capitalize flex-shrink-0">
+            ${SmartHire.escapeHtml((app.status || '').replace('_', ' '))}
+          </span>
+        </div>
+      `).join('');
+    }
+  } catch (err) {
+    SmartHire.showToast(err.message, 'error');
+  }
+});
+</script>
+{% endblock %}

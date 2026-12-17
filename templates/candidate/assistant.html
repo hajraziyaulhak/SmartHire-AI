@@ -1,0 +1,157 @@
+{% extends "app_shell.html" %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="sh-card mb-3">
+      <h2 class="h6 fw-bold mb-2">New Coaching Thread</h2>
+      <form id="newSessionForm">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Attach Resume Context (Optional)</label>
+          <select id="chatResumeSelect" class="form-select form-select-sm"><option value="">-- None --</option></select>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm w-100">Start New Chat</button>
+      </form>
+    </div>
+    <div class="sh-card">
+      <h2 class="h6 fw-bold mb-2">Saved Sessions</h2>
+      <div id="chatSessionsList" class="small text-secondary">Loading...</div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="sh-card">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 fw-bold mb-0" id="activeChatTitle">AI Career Assistant</h2>
+      </div>
+      <div id="chatBox" class="sh-chat-box mb-3">
+        <div class="text-center text-secondary small py-5">Select or start a chat session to ask career, resume, or negotiation questions.</div>
+      </div>
+      <form id="chatSendForm" class="d-flex gap-2">
+        <input type="text" id="chatInput" class="form-control" placeholder="Ask about career strategy, role transitions, salary negotiation..." required />
+        <button type="submit" id="chatSendBtn" class="btn btn-primary px-4">Send</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  let activeSessionId = null;
+  const chatBox = document.getElementById('chatBox');
+  const sessionsEl = document.getElementById('chatSessionsList');
+  const resumeSel = document.getElementById('chatResumeSelect');
+
+  function renderMessages(messages) {
+    if (!messages || !messages.length) {
+      chatBox.innerHTML = '<div class="text-center text-secondary small py-5">Send your first message to begin coaching.</div>';
+      return;
+    }
+    chatBox.innerHTML = messages.map(m => `
+      <div class="sh-msg ${m.sender === 'user' ? 'sh-msg-user' : 'sh-msg-assistant'}">${SmartHire.escapeHtml(m.content)}</div>
+    `).join('');
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
+  async function openSession(id) {
+    activeSessionId = id;
+    const d = await SmartHire.api(`/api/ai/chat/sessions/${id}`);
+    document.getElementById('activeChatTitle').textContent = d.session.title;
+    renderMessages(d.session.messages || []);
+  }
+
+  async function loadSessions() {
+    const d = await SmartHire.api('/api/ai/chat/sessions');
+    const sessions = d.sessions || [];
+    if (!sessions.length) {
+      sessionsEl.innerHTML = 'No chat sessions yet.';
+      return;
+    }
+    sessionsEl.innerHTML = sessions.map(s => `
+      <div class="py-2 border-bottom d-flex justify-content-between align-items-center gap-2">
+        <button class="btn btn-link btn-sm text-start text-decoration-none p-0 text-truncate js-open-chat" data-id="${s.id}">
+          ${SmartHire.escapeHtml(s.title)}
+        </button>
+        <button class="btn btn-outline-danger btn-sm py-0 px-2 js-del-chat" data-id="${s.id}">&times;</button>
+      </div>
+    `).join('');
+
+    sessionsEl.querySelectorAll('.js-open-chat').forEach(btn => {
+      btn.addEventListener('click', () => openSession(Number(btn.dataset.id)));
+    });
+    sessionsEl.querySelectorAll('.js-del-chat').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        await SmartHire.api(`/api/ai/chat/sessions/${btn.dataset.id}`, { method: 'DELETE' });
+        if (String(activeSessionId) === btn.dataset.id) {
+          activeSessionId = null;
+          chatBox.innerHTML = '<div class="text-center text-secondary small py-5">Select or start a chat session.</div>';
+        }
+        loadSessions();
+      });
+    });
+
+    if (!activeSessionId && sessions.length) {
+      await openSession(sessions[0].id);
+    }
+  }
+
+  try {
+    const resData = await SmartHire.api('/api/resumes');
+    (resData.resumes || []).forEach(r => {
+      const opt = document.createElement('option');
+      opt.value = r.id;
+      opt.textContent = r.title;
+      resumeSel.appendChild(opt);
+    });
+    await loadSessions();
+  } catch (err) {
+    SmartHire.showToast(err.message, 'error');
+  }
+
+  document.getElementById('newSessionForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const d = await SmartHire.api('/api/ai/chat/sessions', {
+        method: 'POST',
+        body: { resume_id: resumeSel.value ? Number(resumeSel.value) : null },
+      });
+      await loadSessions();
+      await openSession(d.session.id);
+    } catch (err) {
+      SmartHire.showToast(err.message, 'error');
+    }
+  });
+
+  document.getElementById('chatSendForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = document.getElementById('chatInput');
+    const msg = input.value.trim();
+    if (!msg) return;
+
+    const btn = document.getElementById('chatSendBtn');
+    SmartHire.setButtonLoading(btn, true, 'Thinking...');
+    try {
+      if (!activeSessionId) {
+        const created = await SmartHire.api('/api/ai/chat/sessions', {
+          method: 'POST',
+          body: { resume_id: resumeSel.value ? Number(resumeSel.value) : null },
+        });
+        activeSessionId = created.session.id;
+      }
+      await SmartHire.api(`/api/ai/chat/sessions/${activeSessionId}/messages`, {
+        method: 'POST',
+        body: { message: msg },
+      });
+      input.value = '';
+      await openSession(activeSessionId);
+      await loadSessions();
+    } catch (err) {
+      SmartHire.showToast(err.message, 'error');
+    } finally {
+      SmartHire.setButtonLoading(btn, false);
+    }
+  });
+});
+</script>
+{% endblock %}

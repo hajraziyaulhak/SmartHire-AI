@@ -1,0 +1,77 @@
+{% extends "app_shell.html" %}
+{% block content %}
+<div class="sh-card">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 fw-bold mb-0">Platform Job Moderation</h2>
+  </div>
+  <div class="table-responsive">
+    <table class="table sh-table mb-0">
+      <thead>
+        <tr>
+          <th>Job Title</th>
+          <th>Company</th>
+          <th>Recruiter</th>
+          <th>Applicants</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="adminJobsBody">
+        <tr><td colspan="6" class="text-secondary small py-4">Loading jobs...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const tbody = document.getElementById('adminJobsBody');
+
+  async function loadJobs() {
+    const d = await SmartHire.api('/api/jobs?all=1');
+    const jobs = d.jobs || [];
+    if (!jobs.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-secondary small py-4">No jobs posted yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = jobs.map(j => `
+      <tr>
+        <td class="fw-semibold">${SmartHire.escapeHtml(j.title)}</td>
+        <td>${SmartHire.escapeHtml(j.company_name)}</td>
+        <td class="small text-secondary">${SmartHire.escapeHtml(j.recruiter_name || '—')}</td>
+        <td class="sh-mono">${j.application_count}</td>
+        <td>
+          <select class="form-select form-select-sm js-adm-job-status" data-id="${j.id}" style="width:auto">
+            <option value="open" ${j.status === 'open' ? 'selected' : ''}>Open</option>
+            <option value="paused" ${j.status === 'paused' ? 'selected' : ''}>Paused</option>
+            <option value="closed" ${j.status === 'closed' ? 'selected' : ''}>Closed</option>
+          </select>
+        </td>
+        <td class="text-end">
+          <button class="btn btn-outline-danger btn-sm js-adm-del-job" data-id="${j.id}">Delete</button>
+        </td>
+      </tr>
+    `).join('');
+
+    tbody.querySelectorAll('.js-adm-job-status').forEach(sel => {
+      sel.addEventListener('change', async () => {
+        await SmartHire.api(`/api/jobs/${sel.dataset.id}`, { method: 'PATCH', body: { status: sel.value } });
+        SmartHire.showToast('Job status updated.', 'success');
+      });
+    });
+
+    tbody.querySelectorAll('.js-adm-del-job').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        await SmartHire.api(`/api/jobs/${btn.dataset.id}`, { method: 'DELETE' });
+        SmartHire.showToast('Job deleted.', 'success');
+        loadJobs();
+      });
+    });
+  }
+
+  loadJobs().catch(err => SmartHire.showToast(err.message, 'error'));
+});
+</script>
+{% endblock %}

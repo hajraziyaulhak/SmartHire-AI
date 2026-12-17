@@ -1,0 +1,209 @@
+{% extends "app_shell.html" %}
+{% block content %}
+<div class="sh-card mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold">Filter by Job</label>
+      <select id="appFilterJob" class="form-select form-select-sm"><option value="">All My Jobs</option></select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Filter by Status</label>
+      <select id="appFilterStatus" class="form-select form-select-sm">
+        <option value="">All Statuses</option>
+        <option value="submitted">Submitted</option>
+        <option value="under_review">Under Review</option>
+        <option value="shortlisted">Shortlisted</option>
+        <option value="interview">Interview</option>
+        <option value="offered">Offered</option>
+        <option value="rejected">Rejected</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <button id="appFilterBtn" class="btn btn-primary btn-sm w-100">Apply Filters</button>
+    </div>
+  </div>
+</div>
+
+<div class="sh-card">
+  <div class="table-responsive">
+    <table class="table sh-table mb-0">
+      <thead>
+        <tr>
+          <th>Candidate</th>
+          <th>Role</th>
+          <th>AI Match</th>
+          <th>Status</th>
+          <th>Applied</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="applicantsBody">
+        <tr><td colspan="6" class="text-secondary small py-4">Loading applications...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Applicant Detail / Review Modal -->
+<div class="modal fade" id="reviewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="reviewTitle">Applicant Review</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3" id="reviewMeta"></div>
+        <form id="reviewUpdateForm" class="p-3 bg-light border rounded mb-3">
+          <input type="hidden" id="reviewAppId" />
+          <div class="row g-2 mb-2">
+            <div class="col-md-5">
+              <label class="form-label small fw-semibold">Pipeline Status</label>
+              <select id="reviewStatusSelect" class="form-select form-select-sm">
+                <option value="submitted">Submitted</option>
+                <option value="under_review">Under Review</option>
+                <option value="shortlisted">Shortlisted</option>
+                <option value="interview">Interview</option>
+                <option value="offered">Offered</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </div>
+            <div class="col-md-7 d-flex align-items-end gap-2">
+              <button type="submit" id="saveReviewBtn" class="btn btn-primary btn-sm">Update Status &amp; Notes</button>
+              <button type="button" id="evalApplicantBtn" class="btn btn-outline-dark btn-sm">Run AI Fit Evaluation</button>
+            </div>
+          </div>
+          <div>
+            <label class="form-label small fw-semibold">Private Recruiter Notes</label>
+            <textarea id="reviewNotes" class="form-control form-control-sm" rows="2" placeholder="Internal evaluation notes..."></textarea>
+          </div>
+        </form>
+        <div id="reviewResumeSection">
+          <h6 class="fw-bold">Extracted Resume Text</h6>
+          <pre id="reviewResumeText" class="sh-pre-wrap small bg-light p-3 rounded border mb-0">Loading...</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const jobSel = document.getElementById('appFilterJob');
+  const statusSel = document.getElementById('appFilterStatus');
+  const tbody = document.getElementById('applicantsBody');
+  const reviewModal = new bootstrap.Modal(document.getElementById('reviewModal'));
+  let currentApps = [];
+
+  async function loadJobsFilter() {
+    const d = await SmartHire.api('/api/jobs?mine=1');
+    (d.jobs || []).forEach(j => {
+      const opt = document.createElement('option');
+      opt.value = j.id;
+      opt.textContent = j.title;
+      jobSel.appendChild(opt);
+    });
+  }
+
+  async function loadApps() {
+    const params = new URLSearchParams();
+    if (jobSel.value) params.set('job_id', jobSel.value);
+    if (statusSel.value) params.set('status', statusSel.value);
+    const d = await SmartHire.api('/api/applications?' + params.toString());
+    currentApps = d.applications || [];
+    if (!currentApps.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-secondary small py-4">No applications match your filters.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = currentApps.map(a => `
+      <tr>
+        <td>
+          <div class="fw-semibold">${SmartHire.escapeHtml(a.candidate_name)}</div>
+          <div class="small text-muted">${SmartHire.escapeHtml(a.candidate_email)}</div>
+        </td>
+        <td>${SmartHire.escapeHtml(a.job_title)}</td>
+        <td class="sh-mono">${a.match_score != null ? a.match_score + '%' : '—'}</td>
+        <td><span class="sh-status-text sh-status-${SmartHire.escapeHtml(a.status)} text-capitalize">${SmartHire.escapeHtml(a.status.replace('_', ' '))}</span></td>
+        <td class="sh-mono small">${SmartHire.formatDate(a.created_at)}</td>
+        <td class="text-end text-nowrap">
+          <button class="btn btn-outline-primary btn-sm js-review-app" data-id="${a.id}">Review</button>
+          <a href="/api/resumes/${a.resume_id}/download" class="btn btn-outline-secondary btn-sm">Resume</a>
+        </td>
+      </tr>
+    `).join('');
+
+    tbody.querySelectorAll('.js-review-app').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const app = currentApps.find(x => String(x.id) === btn.dataset.id);
+        if (!app) return;
+        document.getElementById('reviewAppId').value = app.id;
+        document.getElementById('reviewTitle').textContent = `${app.candidate_name} — ${app.job_title}`;
+        document.getElementById('reviewStatusSelect').value = app.status;
+        document.getElementById('reviewNotes').value = app.recruiter_notes || '';
+        document.getElementById('reviewMeta').innerHTML = `
+          <div class="small text-secondary">
+            <strong>Email:</strong> ${SmartHire.escapeHtml(app.candidate_email)} ·
+            <strong>AI Match:</strong> <span class="sh-mono">${app.match_score != null ? app.match_score + '%' : 'Not scored yet'}</span>
+            ${app.analysis_id ? ` · <a href="/api/analyses/${app.analysis_id}/report.pdf" class="text-decoration-none">Download Match PDF</a>` : ''}
+          </div>
+          ${app.cover_note ? `<div class="mt-2 p-2 bg-light border rounded small"><strong>Cover Note:</strong> ${SmartHire.escapeHtml(app.cover_note)}</div>` : ''}
+        `;
+        document.getElementById('reviewResumeText').textContent = 'Loading resume text...';
+        reviewModal.show();
+        try {
+          const rData = await SmartHire.api(`/api/resumes/${app.resume_id}`);
+          document.getElementById('reviewResumeText').textContent = rData.resume.extracted_text || '';
+        } catch (err) {
+          document.getElementById('reviewResumeText').textContent = err.message;
+        }
+      });
+    });
+  }
+
+  document.getElementById('appFilterBtn').addEventListener('click', () => loadApps().catch(err => SmartHire.showToast(err.message, 'error')));
+
+  document.getElementById('reviewUpdateForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('reviewAppId').value;
+    const btn = document.getElementById('saveReviewBtn');
+    SmartHire.setButtonLoading(btn, true, 'Saving...');
+    try {
+      await SmartHire.api(`/api/applications/${id}`, {
+        method: 'PATCH',
+        body: {
+          status: document.getElementById('reviewStatusSelect').value,
+          recruiter_notes: document.getElementById('reviewNotes').value,
+        },
+      });
+      SmartHire.showToast('Applicant status updated.', 'success');
+      reviewModal.hide();
+      loadApps();
+    } catch (err) {
+      SmartHire.showToast(err.message, 'error');
+    } finally {
+      SmartHire.setButtonLoading(btn, false);
+    }
+  });
+
+  document.getElementById('evalApplicantBtn').addEventListener('click', async () => {
+    const id = document.getElementById('reviewAppId').value;
+    const btn = document.getElementById('evalApplicantBtn');
+    SmartHire.setButtonLoading(btn, true, 'Scoring...');
+    try {
+      const d = await SmartHire.api(`/api/applications/${id}/evaluate`, { method: 'POST' });
+      SmartHire.showToast(`AI Fit Score: ${d.application.match_score}%`, 'success');
+      await loadApps();
+      reviewModal.hide();
+    } catch (err) {
+      SmartHire.showToast(err.message, 'error');
+    } finally {
+      SmartHire.setButtonLoading(btn, false);
+    }
+  });
+
+  await Promise.all([loadJobsFilter(), loadApps()]);
+});
+</script>
+{% endblock %}

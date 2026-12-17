@@ -1,0 +1,73 @@
+{% extends "app_shell.html" %}
+{% block content %}
+<div class="sh-card">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h5 fw-bold mb-0">Application Tracker</h2>
+    <a href="/candidate/jobs" class="btn btn-primary btn-sm">Browse Open Jobs</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table sh-table mb-0">
+      <thead>
+        <tr>
+          <th>Role</th>
+          <th>Company</th>
+          <th>Resume</th>
+          <th>Match Score</th>
+          <th>Status</th>
+          <th>Applied</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody id="appsTableBody">
+        <tr><td colspan="7" class="text-secondary small py-4">Loading applications...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const tbody = document.getElementById('appsTableBody');
+
+  async function loadApps() {
+    const data = await SmartHire.api('/api/applications');
+    const apps = data.applications || [];
+    if (!apps.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-secondary small py-4">You have not applied to any jobs yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = apps.map(a => `
+      <tr>
+        <td class="fw-semibold">${SmartHire.escapeHtml(a.job_title)}</td>
+        <td>${SmartHire.escapeHtml(a.company_name)}</td>
+        <td class="small text-secondary">${SmartHire.escapeHtml(a.resume_title)}</td>
+        <td class="sh-mono">${a.match_score != null ? `${a.match_score}%` : '—'}</td>
+        <td><span class="sh-status-text sh-status-${SmartHire.escapeHtml(a.status)} text-capitalize">${SmartHire.escapeHtml((a.status || '').replace('_', ' '))}</span></td>
+        <td class="sh-mono small">${SmartHire.formatDate(a.created_at)}</td>
+        <td class="text-end">
+          ${a.status !== 'withdrawn'
+            ? `<button class="btn btn-outline-danger btn-sm js-withdraw" data-id="${a.id}">Withdraw</button>`
+            : '<span class="small text-muted">Withdrawn</span>'}
+        </td>
+      </tr>
+    `).join('');
+
+    tbody.querySelectorAll('.js-withdraw').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        try {
+          await SmartHire.api(`/api/applications/${btn.dataset.id}`, { method: 'DELETE' });
+          SmartHire.showToast('Application withdrawn.', 'success');
+          loadApps();
+        } catch (err) {
+          SmartHire.showToast(err.message, 'error');
+        }
+      });
+    });
+  }
+
+  loadApps().catch(err => SmartHire.showToast(err.message, 'error'));
+});
+</script>
+{% endblock %}

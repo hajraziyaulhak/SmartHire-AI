@@ -1,0 +1,227 @@
+{% extends "app_shell.html" %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="sh-card mb-4">
+      <ul class="nav nav-tabs mb-3" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active small fw-semibold" data-bs-toggle="tab" data-bs-target="#tabAtsAudit" type="button">ATS Audit &amp; Skills</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link small fw-semibold" data-bs-toggle="tab" data-bs-target="#tabJobMatch" type="button">Job Description Match</button>
+        </li>
+      </ul>
+
+      <div class="mb-3">
+        <label for="analyzerResumeSelect" class="form-label small fw-semibold">Select Uploaded Resume</label>
+        <select id="analyzerResumeSelect" class="form-select"></select>
+        <div class="form-text"><a href="/candidate/resumes">Upload another PDF/DOCX</a></div>
+      </div>
+
+      <div class="tab-content">
+        <div class="tab-pane fade show active" id="tabAtsAudit">
+          <form id="atsAuditForm">
+            <div class="mb-3">
+              <label for="auditTargetRole" class="form-label small fw-semibold">Target Role (Optional)</label>
+              <input type="text" id="auditTargetRole" class="form-control" placeholder="e.g., Full Stack Software Engineer" />
+            </div>
+            <button type="submit" id="runAuditBtn" class="btn btn-primary w-100">Analyze Resume with Gemini</button>
+          </form>
+        </div>
+
+        <div class="tab-pane fade" id="tabJobMatch">
+          <form id="jobMatchForm">
+            <div class="mb-3">
+              <label for="matchJobSelect" class="form-label small fw-semibold">Select Open Platform Job (Optional)</label>
+              <select id="matchJobSelect" class="form-select">
+                <option value="">-- Or paste a custom job description below --</option>
+              </select>
+            </div>
+            <div id="customJdFields">
+              <div class="mb-2">
+                <label for="customJobTitle" class="form-label small fw-semibold">Target Job Title</label>
+                <input type="text" id="customJobTitle" class="form-control" placeholder="e.g., Senior Data Engineer" />
+              </div>
+              <div class="mb-2">
+                <label for="customJobDesc" class="form-label small fw-semibold">Job Description</label>
+                <textarea id="customJobDesc" class="form-control" rows="4" placeholder="Paste the job description..."></textarea>
+              </div>
+              <div class="mb-3">
+                <label for="customJobReq" class="form-label small fw-semibold">Key Requirements (Optional)</label>
+                <textarea id="customJobReq" class="form-control" rows="2" placeholder="Required skills or qualifications..."></textarea>
+              </div>
+            </div>
+            <button type="submit" id="runMatchBtn" class="btn btn-primary w-100">Run Job Match Analysis</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="sh-card" id="analysisResultCard">
+      <div class="text-center py-5 text-secondary">
+        <h2 class="h5 fw-bold mb-2">Ready for Evaluation</h2>
+        <p class="small mb-0">Select a resume and run an ATS Audit or Job Description Match to inspect detailed scores, extracted skills, and download a PDF report.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const resumeSel = document.getElementById('analyzerResumeSelect');
+  const jobSel = document.getElementById('matchJobSelect');
+  const customFields = document.getElementById('customJdFields');
+  const resultCard = document.getElementById('analysisResultCard');
+
+  function renderAnalysis(a) {
+    const r = a.result || {};
+    const scoreItems = [
+      ['ATS Score', a.ats_score],
+      ['Job Match', a.match_score],
+      ['Formatting', a.formatting_score],
+      ['Keywords', a.keyword_score],
+      ['Impact', a.impact_score],
+      ['Experience', a.experience_score],
+    ].filter(([, v]) => v !== null && v !== undefined);
+
+    const skills = r.extracted_skills || {};
+    const listBlock = (title, items) => {
+      if (!items || !items.length) return '';
+      return `
+        <div class="mt-3">
+          <h3 class="h6 fw-bold mb-1">${SmartHire.escapeHtml(title)}</h3>
+          <ul class="small text-secondary mb-0 ps-3">
+            ${items.map(x => `<li>${SmartHire.escapeHtml(x)}</li>`).join('')}
+          </ul>
+        </div>`;
+    };
+
+    resultCard.innerHTML = `
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 pb-3 border-bottom">
+        <div>
+          <div class="sh-meta-line">${SmartHire.escapeHtml((a.analysis_type || '').replace('_', ' '))} · ${SmartHire.escapeHtml(a.model_name)}</div>
+          <h2 class="h5 fw-bold mb-0">${SmartHire.escapeHtml(a.target_job_title || 'Analysis Result')}</h2>
+        </div>
+        <a href="/api/analyses/${a.id}/report.pdf" class="btn btn-outline-dark btn-sm">Download PDF Report</a>
+      </div>
+
+      <div class="row g-2 my-3">
+        ${scoreItems.map(([label, val]) => `
+          <div class="col-6 col-sm-4">
+            <div class="p-2 border rounded bg-light text-center">
+              <div class="small text-muted">${SmartHire.escapeHtml(label)}</div>
+              <div class="sh-mono fw-bold fs-5">${val}/100</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      ${r.summary ? `<div class="mt-3"><h3 class="h6 fw-bold mb-1">Summary</h3><p class="small text-secondary mb-0">${SmartHire.escapeHtml(r.summary)}</p></div>` : ''}
+
+      ${(skills.technical || skills.tools || skills.soft) ? `
+        <div class="mt-3">
+          <h3 class="h6 fw-bold mb-1">Extracted Skills</h3>
+          <div class="small text-secondary">
+            ${skills.technical?.length ? `<div><strong>Technical:</strong> ${SmartHire.escapeHtml(skills.technical.join(', '))}</div>` : ''}
+            ${skills.tools?.length ? `<div><strong>Tools:</strong> ${SmartHire.escapeHtml(skills.tools.join(', '))}</div>` : ''}
+            ${skills.soft?.length ? `<div><strong>Soft Skills:</strong> ${SmartHire.escapeHtml(skills.soft.join(', '))}</div>` : ''}
+          </div>
+        </div>
+      ` : ''}
+
+      ${listBlock('Matched Skills', r.matched_skills)}
+      ${listBlock('Missing Skills', r.missing_skills)}
+      ${listBlock('Strengths', r.strengths)}
+      ${listBlock('Weaknesses', r.weaknesses)}
+      ${listBlock('ATS Issues', r.ats_issues)}
+      ${listBlock('Gap Analysis', r.gap_analysis)}
+      ${listBlock('Recommendations', r.recommendations)}
+      ${r.tailored_pitch ? `<div class="mt-3"><h3 class="h6 fw-bold mb-1">Tailored Pitch</h3><p class="small text-secondary mb-0">${SmartHire.escapeHtml(r.tailored_pitch)}</p></div>` : ''}
+    `;
+  }
+
+  try {
+    const [resData, jobsData] = await Promise.all([
+      SmartHire.api('/api/resumes'),
+      SmartHire.api('/api/jobs'),
+    ]);
+    const resumes = resData.resumes || [];
+    if (!resumes.length) {
+      resumeSel.innerHTML = '<option value="">No resumes uploaded yet</option>';
+    } else {
+      resumeSel.innerHTML = resumes.map(r => `<option value="${r.id}">${SmartHire.escapeHtml(r.title)} (${r.file_type.toUpperCase()})</option>`).join('');
+    }
+    const jobs = jobsData.jobs || [];
+    jobs.forEach(j => {
+      const opt = document.createElement('option');
+      opt.value = j.id;
+      opt.textContent = `${j.title} — ${j.company_name}`;
+      jobSel.appendChild(opt);
+    });
+  } catch (err) {
+    SmartHire.showToast(err.message, 'error');
+  }
+
+  jobSel.addEventListener('change', () => {
+    customFields.classList.toggle('d-none', Boolean(jobSel.value));
+  });
+
+  document.getElementById('atsAuditForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!resumeSel.value) {
+      SmartHire.showToast('Please upload a resume first.', 'warning');
+      return;
+    }
+    const btn = document.getElementById('runAuditBtn');
+    SmartHire.setButtonLoading(btn, true, 'Analyzing with Gemini...');
+    try {
+      const data = await SmartHire.api('/api/ai/analyze-resume', {
+        method: 'POST',
+        body: {
+          resume_id: Number(resumeSel.value),
+          target_role: document.getElementById('auditTargetRole').value.trim(),
+        },
+      });
+      renderAnalysis(data.analysis);
+      SmartHire.showToast('ATS analysis completed and saved.', 'success');
+    } catch (err) {
+      SmartHire.showToast(err.message, 'error');
+    } finally {
+      SmartHire.setButtonLoading(btn, false);
+    }
+  });
+
+  document.getElementById('jobMatchForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!resumeSel.value) {
+      SmartHire.showToast('Please upload a resume first.', 'warning');
+      return;
+    }
+    const btn = document.getElementById('runMatchBtn');
+    SmartHire.setButtonLoading(btn, true, 'Matching with Gemini...');
+    try {
+      const data = await SmartHire.api('/api/ai/match-job', {
+        method: 'POST',
+        body: {
+          resume_id: Number(resumeSel.value),
+          job_id: jobSel.value ? Number(jobSel.value) : null,
+          job_title: document.getElementById('customJobTitle').value.trim(),
+          job_description: document.getElementById('customJobDesc').value.trim(),
+          job_requirements: document.getElementById('customJobReq').value.trim(),
+        },
+      });
+      renderAnalysis(data.analysis);
+      SmartHire.showToast('Job match analysis saved.', 'success');
+    } catch (err) {
+      SmartHire.showToast(err.message, 'error');
+    } finally {
+      SmartHire.setButtonLoading(btn, false);
+    }
+  });
+});
+</script>
+{% endblock %}

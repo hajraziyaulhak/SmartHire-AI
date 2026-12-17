@@ -1,0 +1,384 @@
+﻿
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard | SmartHire AI</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
+
+  <style>
+    * { font-family: 'Manrope', sans-serif; }
+    body { background: #F5F2E9; color: #19231E; }
+    .sidebar { background: #17221C; }
+    .green { color: #18A878; }
+    .green-bg { background: #18A878; }
+    .nav-link { display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:12px; color:#B9C8BF; font-size:13px; font-weight:600; transition:.2s; }
+    .nav-link:hover,.nav-link.active { background:#263A30; color:#A5E6C8; }
+    .card { background:#fff; border:1px solid #E8E8DF; border-radius:18px; }
+    .material-symbols-outlined { font-size:21px; vertical-align:middle; }
+    .stat-number { font-size:30px; font-weight:800; letter-spacing:-1px; }
+    .table-row:hover { background:#F8FAF7; }
+    .loader { border:3px solid #e5e7eb; border-top:3px solid #18A878; border-radius:50%; width:22px; height:22px; animation:spin 1s linear infinite; margin:auto; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    @media(max-width:900px) {
+      #sidebar { position:fixed; z-index:50; left:-280px; top:0; bottom:0; width:260px; transition:.25s; }
+      #sidebar.open { left:0; }
+      #mobile-overlay.show { display:block; }
+    }
+  </style>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: '#17221C',
+            emerald: '#18A878',
+            mint: '#A5E6C8',
+            ivory: '#F5F2E9'
+          }
+        }
+      }
+    };
+  </script>
+<meta name="csrf-token" content="{{ csrf_token }}">
+</head>
+
+<body>
+{% if current_user is defined and current_user %}
+  {% set display_name = current_user.full_name or current_user.email or 'User' %}
+  {% set user_email = current_user.email or '' %}
+{% else %}
+  {% set display_name = 'Preview User' %}
+  {% set user_email = 'preview@smarthire.ai' %}
+{% endif %}
+{% set initials = display_name.split() | map('first') | join('') | upper %}
+<div id="mobile-overlay" onclick="toggleSidebar()" class="hidden fixed inset-0 bg-black/50 z-40"></div>
+
+<div class="min-h-screen flex">
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar" class="sidebar w-[260px] min-h-screen flex flex-col px-5 py-6 shrink-0">
+    <div class="flex items-center gap-3 px-2 mb-10">
+      <div class="w-10 h-10 rounded-xl green-bg flex items-center justify-center text-white">
+        <span class="material-symbols-outlined">psychology</span>
+      </div>
+      <div>
+        <div class="text-white font-extrabold text-lg tracking-tight">SmartHire<span class="text-emerald-400"> AI</span></div>
+        <div class="text-gray-400 text-[10px] tracking-[2px] uppercase">Career Intelligence</div>
+      </div>
+    </div>
+
+    <div class="text-[10px] font-bold tracking-[2px] text-gray-500 px-3 mb-3">WORKSPACE</div>
+
+    <nav class="space-y-1">
+      <a href="/candidate/dashboard" class="nav-link active"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
+      <a href="/candidate/resumes" class="nav-link"><span class="material-symbols-outlined">description</span>My Resumes</a>
+      <a href="/candidate/analyzer" class="nav-link"><span class="material-symbols-outlined">analytics</span>AI Resume Analyzer</a>
+      <a href="/candidate/improver" class="nav-link"><span class="material-symbols-outlined">auto_fix_high</span>Resume Improver</a>
+      <a href="/candidate/jobs" class="nav-link"><span class="material-symbols-outlined">work</span>Find Jobs</a>
+      <a href="/candidate/applications" class="nav-link"><span class="material-symbols-outlined">send</span>Applications</a>
+    </nav>
+
+    <div class="text-[10px] font-bold tracking-[2px] text-gray-500 px-3 mt-8 mb-3">AI TOOLS</div>
+
+    <nav class="space-y-1">
+      <a href="/candidate/interview-prep" class="nav-link"><span class="material-symbols-outlined">forum</span>Interview Preparation</a>
+      <a href="/candidate/assistant" class="nav-link"><span class="material-symbols-outlined">smart_toy</span>Career Assistant</a>
+      <a href="/candidate/history" class="nav-link"><span class="material-symbols-outlined">history</span>Analysis History</a>
+    </nav>
+
+    <div class="mt-auto pt-6 border-t border-white/10">
+      <a href="/account" class="nav-link"><span class="material-symbols-outlined">settings</span>Account Settings</a>
+      <div class="flex items-center gap-3 mt-5 px-2">
+        <div class="w-10 h-10 rounded-full green-bg flex items-center justify-center text-white font-bold text-sm">
+          {{ initials[:2] }}
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="text-white text-xs font-bold truncate">{{ display_name }}</div>
+          <div class="text-gray-400 text-[10px] truncate">{{ user_email }}</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="flex-1 min-w-0">
+
+    <!-- HEADER -->
+    <header class="bg-white border-b border-[#E8E8DF] px-5 md:px-9 py-4 flex items-center justify-between sticky top-0 z-30">
+      <div class="flex items-center gap-3">
+        <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg hover:bg-gray-100">
+          <span class="material-symbols-outlined">menu</span>
+        </button>
+        <div>
+          <div class="font-extrabold text-sm">Candidate Workspace</div>
+          <div class="text-xs text-gray-500">Your career command center</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <a href="/notifications" class="w-10 h-10 rounded-xl border border-gray-200 flex items-center justify-center hover:bg-gray-50">
+          <span class="material-symbols-outlined">notifications</span>
+        </a>
+        <a href="/account" class="w-10 h-10 rounded-full green-bg text-white flex items-center justify-center font-bold text-sm">
+          {{ initials[:2] }}
+        </a>
+      </div>
+    </header>
+
+    <div class="p-5 md:p-9 max-w-[1500px] mx-auto">
+
+      <!-- WELCOME -->
+      <section class="mb-8">
+        <div class="text-xs font-bold tracking-[2px] green uppercase mb-2">YOUR CAREER JOURNEY</div>
+        <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight">
+          Welcome back, {{ display_name }}!
+        </h1>
+        <p class="text-sm text-gray-500 mt-2">Manage your resumes, analyze your ATS performance and discover new opportunities.</p>
+      </section>
+
+      <!-- QUICK ACTIONS -->
+      <section class="flex flex-wrap gap-3 mb-7">
+        <a href="/candidate/resumes" class="green-bg text-white rounded-xl px-5 py-3 text-sm font-bold flex items-center gap-2 hover:opacity-90">
+          <span class="material-symbols-outlined">upload_file</span> Manage Resumes
+        </a>
+        <a href="/candidate/analyzer" class="bg-[#1D2923] text-white rounded-xl px-5 py-3 text-sm font-bold flex items-center gap-2 hover:opacity-90">
+          <span class="material-symbols-outlined">auto_awesome</span> Analyze Resume
+        </a>
+        <a href="/candidate/jobs" class="bg-white border border-gray-200 rounded-xl px-5 py-3 text-sm font-bold flex items-center gap-2 hover:bg-gray-50">
+          <span class="material-symbols-outlined">search</span> Explore Jobs
+        </a>
+      </section>
+
+      <!-- STATS -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-7">
+        <div class="card p-5">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold text-gray-500">TOTAL RESUMES</span>
+            <span class="material-symbols-outlined green">description</span>
+          </div>
+          <div id="metric-resumes" class="stat-number mt-4">â€”</div>
+          <div class="text-xs text-gray-500 mt-1">Uploaded resumes</div>
+        </div>
+
+        <div class="card p-5">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold text-gray-500">AI ANALYSES</span>
+            <span class="material-symbols-outlined green">analytics</span>
+          </div>
+          <div id="metric-analyses" class="stat-number mt-4">â€”</div>
+          <div class="text-xs text-gray-500 mt-1">Completed analyses</div>
+        </div>
+
+        <div class="card p-5">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold text-gray-500">AVERAGE ATS SCORE</span>
+            <span class="material-symbols-outlined green">speed</span>
+          </div>
+          <div id="metric-ats" class="stat-number mt-4">â€”</div>
+          <div class="text-xs text-gray-500 mt-1">Based on available analysis scores</div>
+        </div>
+
+        <div class="card p-5">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold text-gray-500">APPLICATIONS</span>
+            <span class="material-symbols-outlined green">send</span>
+          </div>
+          <div id="metric-applications" class="stat-number mt-4">â€”</div>
+          <div class="text-xs text-gray-500 mt-1">Your job applications</div>
+        </div>
+      </section>
+
+      <!-- CONTENT GRID -->
+      <section class="grid grid-cols-1 xl:grid-cols-3 gap-5 mb-7">
+
+        <div class="card p-6 xl:col-span-2">
+          <div class="flex items-center justify-between mb-5">
+            <div>
+              <h2 class="font-extrabold text-base">Resume Performance</h2>
+              <p class="text-xs text-gray-500 mt-1">Your available AI analysis scores</p>
+            </div>
+            <a href="/candidate/history" class="text-xs font-bold green">View History â†’</a>
+          </div>
+          <div id="performance-content" class="min-h-[150px] flex items-center justify-center text-sm text-gray-400">
+            Loading analysis data...
+          </div>
+        </div>
+
+        <div class="card p-6">
+          <h2 class="font-extrabold text-base mb-2">AI Career Assistant</h2>
+          <p class="text-xs text-gray-500 leading-6 mb-5">Get help with resume improvements, career guidance and interview preparation.</p>
+          <div class="w-14 h-14 rounded-2xl bg-[#E5F7ED] green flex items-center justify-center mb-5">
+            <span class="material-symbols-outlined text-3xl">smart_toy</span>
+          </div>
+          <a href="/candidate/assistant" class="block text-center green-bg text-white rounded-xl py-3 text-xs font-bold">Open AI Assistant â†’</a>
+        </div>
+      </section>
+
+      <!-- RESUME TABLE -->
+      <section class="card overflow-hidden">
+        <div class="p-5 md:p-6 flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <h2 class="font-extrabold text-base">My Recent Resumes</h2>
+            <p class="text-xs text-gray-500 mt-1">Your uploaded resume documents</p>
+          </div>
+          <a href="/candidate/resumes" class="text-xs font-bold green">View All Resumes â†’</a>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left">
+            <thead class="bg-[#F8F8F3] text-[10px] uppercase tracking-wider text-gray-500">
+              <tr>
+                <th class="px-6 py-4">Resume</th>
+                <th class="px-6 py-4">ATS Score</th>
+                <th class="px-6 py-4">Status</th>
+              </tr>
+            </thead>
+            <tbody id="resume-table-body" class="text-sm">
+              <tr><td colspan="3" class="px-6 py-10 text-center text-gray-400">Loading resumes...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer class="text-center text-xs text-gray-400 mt-8">
+        Â© 2026 SmartHire AI. Intelligent Recruitment & Career Platform.
+      </footer>
+    </div>
+  </main>
+</div>
+
+<div id="toast" class="fixed bottom-5 right-5 hidden bg-[#17221C] text-white px-5 py-3 rounded-xl shadow-lg text-sm z-50"></div>
+
+<script src="{{ url_for('static', filename='js/core.js') }}"></script>
+
+<script>
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('mobile-overlay').classList.toggle('show');
+}
+
+function toast(message) {
+  const el = document.getElementById('toast');
+  el.textContent = message;
+  el.classList.remove('hidden');
+  setTimeout(() => el.classList.add('hidden'), 3000);
+}
+
+function safeText(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+  }[c]));
+}
+
+function getScore(item) {
+  const value = item?.ats_score ?? item?.overall_score ?? item?.score ?? item?.match_score;
+  const number = Number(value);
+  return Number.isFinite(number) && value !== null && value !== '' ? number : null;
+}
+
+async function loadDashboard() {
+  const resumeBody = document.getElementById('resume-table-body');
+  const performance = document.getElementById('performance-content');
+
+  try {
+    const [resData, anaData, appData] = await Promise.all([
+      SmartHire.api('/api/resumes'),
+      SmartHire.api('/api/analyses'),
+      SmartHire.api('/api/applications')
+    ]);
+
+    const resumes = Array.isArray(resData?.resumes) ? resData.resumes : [];
+    const analyses = Array.isArray(anaData?.analyses) ? anaData.analyses : [];
+    const applications = Array.isArray(appData?.applications) ? appData.applications : [];
+
+    document.getElementById('metric-resumes').textContent = resumes.length;
+    document.getElementById('metric-analyses').textContent = analyses.length;
+    document.getElementById('metric-applications').textContent = applications.length;
+
+    const scores = analyses.map(getScore).filter(v => v !== null);
+    const average = scores.length
+      ? Math.round(scores.reduce((sum, value) => sum + value, 0) / scores.length)
+      : null;
+
+    document.getElementById('metric-ats').textContent = average === null ? 'â€”' : average + '%';
+
+    if (resumes.length) {
+      resumeBody.innerHTML = resumes.slice(0, 6).map(resume => {
+        const name = resume.original_filename || resume.filename || resume.title || 'Resume';
+        const score = getScore(resume);
+        return `
+          <tr class="table-row border-t border-gray-100">
+            <td class="px-6 py-4">
+              <div class="font-bold text-sm">${safeText(name)}</div>
+              <div class="text-xs text-gray-400 mt-1">Resume document</div>
+            </td>
+            <td class="px-6 py-4 font-bold">${score === null ? 'Not analyzed' : safeText(score) + '%'}</td>
+            <td class="px-6 py-4">
+              <span class="text-xs font-bold px-3 py-1 rounded-full bg-[#E5F7ED] text-[#16845E]">Uploaded</span>
+            </td>
+          </tr>`;
+      }).join('');
+    } else {
+      resumeBody.innerHTML = `
+        <tr><td colspan="3" class="px-6 py-10 text-center">
+          <div class="font-bold text-gray-600 mb-2">No resumes uploaded yet</div>
+          <a href="/candidate/resumes" class="green font-bold text-xs">Upload your first resume â†’</a>
+        </td></tr>`;
+    }
+
+    if (scores.length) {
+      performance.innerHTML = `
+        <div class="w-full space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-bold">Average ATS score</span>
+            <span class="text-xl font-extrabold green">${average}%</span>
+          </div>
+          <div class="w-full h-3 bg-gray-100 rounded-full overflow-hidden">
+            <div class="h-full green-bg rounded-full" style="width:${Math.max(0, Math.min(100, average))}%"></div>
+          </div>
+          <p class="text-xs text-gray-500">${scores.length} analysis score(s) available.</p>
+        </div>`;
+    } else {
+      performance.innerHTML = `
+        <div class="text-center py-5">
+          <span class="material-symbols-outlined text-4xl text-gray-300">analytics</span>
+          <p class="text-sm font-bold text-gray-600 mt-2">No analysis scores available</p>
+          <p class="text-xs text-gray-400 mt-1">Analyze a resume to see your performance here.</p>
+          <a href="/candidate/analyzer" class="inline-block mt-4 green font-bold text-xs">Analyze Resume â†’</a>
+        </div>`;
+    }
+
+  } catch (error) {
+    console.error('Dashboard API error:', error);
+    ['metric-resumes','metric-analyses','metric-ats','metric-applications'].forEach(id => {
+      document.getElementById(id).textContent = 'â€”';
+    });
+    resumeBody.innerHTML = `
+      <tr><td colspan="3" class="px-6 py-8 text-center text-red-500 text-xs">
+        Could not load dashboard data. Please refresh or check the API connection.
+      </td></tr>`;
+    performance.innerHTML = `
+      <div class="text-center text-sm text-red-500 py-8">
+        Analysis data could not be loaded.
+      </div>`;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (typeof SmartHire === 'undefined' || typeof SmartHire.api !== 'function') {
+    toast('SmartHire API helper was not loaded. Check core.js.');
+    return;
+  }
+  loadDashboard();
+});
+</script>
+<script src="{{ url_for('static', filename='js/core.js') }}"></script>
+</body>
+</html>
+

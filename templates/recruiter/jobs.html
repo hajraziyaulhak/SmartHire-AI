@@ -1,0 +1,222 @@
+{% extends "app_shell.html" %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="sh-card">
+      <h2 class="h5 fw-bold mb-3" id="jobFormTitle">Post a New Job</h2>
+      <form id="jobForm">
+        <input type="hidden" id="editJobId" />
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Job Title</label>
+          <input type="text" id="jobTitle" class="form-control form-control-sm" required placeholder="e.g., Senior Backend Engineer" />
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Company</label>
+            <input type="text" id="jobCompany" class="form-control form-control-sm" required value="{{ current_user.company_name or '' }}" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Location</label>
+            <input type="text" id="jobLocation" class="form-control form-control-sm" required placeholder="Remote / New York, NY" />
+          </div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Employment Type</label>
+            <select id="jobType" class="form-select form-select-sm">
+              <option value="full_time">Full-time</option>
+              <option value="part_time">Part-time</option>
+              <option value="contract">Contract</option>
+              <option value="remote">Remote</option>
+              <option value="internship">Internship</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Experience Level</label>
+            <select id="jobLevel" class="form-select form-select-sm">
+              <option value="entry">Entry</option>
+              <option value="mid" selected>Mid</option>
+              <option value="senior">Senior</option>
+              <option value="lead">Lead</option>
+            </select>
+          </div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Min Salary</label>
+            <input type="number" id="jobSalMin" class="form-control form-control-sm" placeholder="120000" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Max Salary</label>
+            <input type="number" id="jobSalMax" class="form-control form-control-sm" placeholder="165000" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Currency</label>
+            <input type="text" id="jobCurrency" class="form-control form-control-sm" value="USD" />
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Required Skills (comma-separated)</label>
+          <input type="text" id="jobSkills" class="form-control form-control-sm" placeholder="Python, Flask, MySQL, Docker, AWS" />
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Job Description</label>
+          <textarea id="jobDesc" class="form-control form-control-sm" rows="4" required placeholder="Role responsibilities, team mission..."></textarea>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Requirements &amp; Qualifications</label>
+          <textarea id="jobReq" class="form-control form-control-sm" rows="3" required placeholder="Required experience and technical skills..."></textarea>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="submit" id="saveJobBtn" class="btn btn-primary btn-sm flex-grow-1">Publish Job</button>
+          <button type="button" id="cancelEditBtn" class="btn btn-outline-secondary btn-sm d-none">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="sh-card">
+      <h2 class="h5 fw-bold mb-3">Your Posted Jobs</h2>
+      <div id="myJobsContainer" class="small text-secondary">Loading...</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const container = document.getElementById('myJobsContainer');
+  const form = document.getElementById('jobForm');
+  const editIdInput = document.getElementById('editJobId');
+  const cancelBtn = document.getElementById('cancelEditBtn');
+  const saveBtn = document.getElementById('saveJobBtn');
+  const formTitle = document.getElementById('jobFormTitle');
+
+  function resetForm() {
+    form.reset();
+    editIdInput.value = '';
+    formTitle.textContent = 'Post a New Job';
+    saveBtn.textContent = 'Publish Job';
+    cancelBtn.classList.add('d-none');
+  }
+  cancelBtn.addEventListener('click', resetForm);
+
+  async function loadJobs() {
+    const data = await SmartHire.api('/api/jobs?mine=1');
+    const jobs = data.jobs || [];
+    if (!jobs.length) {
+      container.innerHTML = '<div class="py-4 text-center text-muted">No job postings yet. Use the form to publish your first role.</div>';
+      return;
+    }
+    container.innerHTML = jobs.map(j => `
+      <div class="py-3 border-bottom">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+          <div>
+            <div class="fw-bold text-dark">${SmartHire.escapeHtml(j.title)}</div>
+            <div class="sh-meta-line">
+              ${SmartHire.escapeHtml(j.company_name)} · ${SmartHire.escapeHtml(j.location)} · ${j.application_count} applicant${j.application_count === 1 ? '' : 's'}
+            </div>
+            <div class="mt-1">
+              <span class="sh-status-text sh-status-${SmartHire.escapeHtml(j.status)} text-capitalize">${SmartHire.escapeHtml(j.status)}</span>
+            </div>
+          </div>
+          <div class="d-flex flex-wrap gap-1">
+            <button class="btn btn-outline-secondary btn-sm js-edit-job" data-id="${j.id}">Edit</button>
+            <select class="form-select form-select-sm js-status-job" data-id="${j.id}" style="width: auto;">
+              <option value="open" ${j.status === 'open' ? 'selected' : ''}>Open</option>
+              <option value="paused" ${j.status === 'paused' ? 'selected' : ''}>Paused</option>
+              <option value="closed" ${j.status === 'closed' ? 'selected' : ''}>Closed</option>
+            </select>
+            <button class="btn btn-outline-danger btn-sm js-del-job" data-id="${j.id}">Delete</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    container.querySelectorAll('.js-edit-job').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const job = jobs.find(x => String(x.id) === btn.dataset.id);
+        if (!job) return;
+        editIdInput.value = job.id;
+        document.getElementById('jobTitle').value = job.title;
+        document.getElementById('jobCompany').value = job.company_name;
+        document.getElementById('jobLocation').value = job.location;
+        document.getElementById('jobType').value = job.employment_type;
+        document.getElementById('jobLevel').value = job.experience_level;
+        document.getElementById('jobSalMin').value = job.salary_min || '';
+        document.getElementById('jobSalMax').value = job.salary_max || '';
+        document.getElementById('jobCurrency').value = job.currency || 'USD';
+        document.getElementById('jobSkills').value = (job.required_skills || []).join(', ');
+        document.getElementById('jobDesc').value = job.description;
+        document.getElementById('jobReq').value = job.requirements;
+        formTitle.textContent = 'Edit Job Posting';
+        saveBtn.textContent = 'Save Changes';
+        cancelBtn.classList.remove('d-none');
+      });
+    });
+
+    container.querySelectorAll('.js-status-job').forEach(sel => {
+      sel.addEventListener('change', async () => {
+        try {
+          await SmartHire.api(`/api/jobs/${sel.dataset.id}`, { method: 'PATCH', body: { status: sel.value } });
+          SmartHire.showToast('Job status updated.', 'success');
+          loadJobs();
+        } catch (err) {
+          SmartHire.showToast(err.message, 'error');
+        }
+      });
+    });
+
+    container.querySelectorAll('.js-del-job').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        try {
+          await SmartHire.api(`/api/jobs/${btn.dataset.id}`, { method: 'DELETE' });
+          SmartHire.showToast('Job posting deleted.', 'success');
+          loadJobs();
+        } catch (err) {
+          SmartHire.showToast(err.message, 'error');
+        }
+      });
+    });
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const editId = editIdInput.value;
+    const payload = {
+      title: document.getElementById('jobTitle').value.trim(),
+      company_name: document.getElementById('jobCompany').value.trim(),
+      location: document.getElementById('jobLocation').value.trim(),
+      employment_type: document.getElementById('jobType').value,
+      experience_level: document.getElementById('jobLevel').value,
+      salary_min: document.getElementById('jobSalMin').value || null,
+      salary_max: document.getElementById('jobSalMax').value || null,
+      currency: document.getElementById('jobCurrency').value.trim() || 'USD',
+      required_skills: document.getElementById('jobSkills').value,
+      description: document.getElementById('jobDesc').value.trim(),
+      requirements: document.getElementById('jobReq').value.trim(),
+    };
+    SmartHire.setButtonLoading(saveBtn, true, 'Saving...');
+    try {
+      if (editId) {
+        await SmartHire.api(`/api/jobs/${editId}`, { method: 'PATCH', body: payload });
+        SmartHire.showToast('Job updated.', 'success');
+      } else {
+        await SmartHire.api('/api/jobs', { method: 'POST', body: payload });
+        SmartHire.showToast('Job published.', 'success');
+      }
+      resetForm();
+      loadJobs();
+    } catch (err) {
+      SmartHire.showToast(err.message, 'error');
+    } finally {
+      SmartHire.setButtonLoading(saveBtn, false);
+    }
+  });
+
+  loadJobs().catch(err => SmartHire.showToast(err.message, 'error'));
+});
+</script>
+{% endblock %}

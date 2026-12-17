@@ -1,0 +1,697 @@
+﻿<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Candidate Comparison â€” SmartHire AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-charcoal': '#151B19',
+        'dark-forest': '#1D2923',
+        'emerald-green': '#18A878',
+        'mint-green': '#A5E6C8',
+        'warm-ivory': '#F5F2E9',
+        'surface-card': '#FFFFFF',
+        'primary-text': '#202923',
+        'dark-mode-text': '#F5F2E9',
+        'muted-text': '#89968E',
+        'border-subtle': '#E3E8E2',
+        'primary': '#18A878',
+        'on-primary': '#151B19',
+        'primary-deep': '#006C4B',
+        'on-primary-deep': '#FFFFFF',
+        'primary-container': '#E6F4EA',
+        'on-primary-container': '#003825',
+        'secondary': '#1D2923',
+        'on-secondary': '#F5F2E9',
+        'surface': '#F5F2E9',
+        'on-surface': '#202923',
+        'surface-container-low': '#FAF8F2',
+        'surface-container': '#FFFFFF',
+        'surface-container-high': '#EFECE2',
+        'on-surface-variant': '#54615A',
+        'outline': '#E3E8E2',
+        'outline-strong': '#BCCAC1',
+        'success': '#229B69',
+        'on-success': '#222222',
+        'success-container': '#E6F4EA',
+        'on-success-container': '#003825',
+        'warning': '#E5A43B',
+        'on-warning': '#151B19',
+        'warning-container': '#FEF5E7',
+        'on-warning-container': '#5C3D0A',
+        'error': '#D95C5C',
+        'on-error': '#1D1D1D',
+        'error-container': '#FDECEC',
+        'on-error-container': '#620F14',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fragment+Mono:ital@0;1&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Manrope:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>/* SmartHire AI â€” Shared Design Tokens & Component Utilities
+   Ready for Flask / Jinja2 static serving (/static/css/smarthire.css) */
+
+:root {
+  --sh-charcoal: #151B19;
+  --sh-forest: #1D2923;
+  --sh-emerald: #18A878;
+  --sh-emerald-deep: #006C4B;
+  --sh-mint: #A5E6C8;
+  --sh-ivory: #F5F2E9;
+  --sh-card: #FFFFFF;
+  --sh-text-primary: #202923;
+  --sh-text-dark: #F5F2E9;
+  --sh-text-muted: #89968E;
+  --sh-text-variant: #54615A;
+  --sh-border: #E3E8E2;
+  --sh-success: #229B69;
+  --sh-warning: #E5A43B;
+  --sh-error: #D95C5C;
+}
+
+/* Subtle SaaS card elevation */
+.sh-card-shadow {
+  box-shadow: 0 1px 3px rgba(21, 27, 25, 0.04), 0 4px 12px rgba(21, 27, 25, 0.03);
+}
+
+/* Circular progress ring animation */
+.sh-ring-progress {
+  transition: stroke-dashoffset 400ms cubic-bezier(0.2, 0, 0, 1);
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+
+/* Custom subtle scrollbars for sidebar and chat */
+.sh-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.sh-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sh-scroll::-webkit-scrollbar-thumb {
+  background: rgba(137, 150, 142, 0.35);
+  border-radius: 9999px;
+}
+.sh-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(137, 150, 142, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-ring-progress,
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+</style>
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+<meta name="csrf-token" content="{{ csrf_token }}">
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div id="sidebar-backdrop" class="hidden fixed inset-0 z-30 bg-deep-charcoal/50 lg:hidden"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 w-[260px] bg-deep-charcoal text-dark-mode-text flex flex-col justify-between min-h-[1024px] -translate-x-full lg:translate-x-0 lg:static transition-transform duration-surface-enter ease-surface-enter shrink-0" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div>
+        <div class="px-5 py-5 flex items-center justify-between border-b border-dark-forest">
+          <a href="../dashboard/Dashboard.html" class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-md bg-primary flex items-center justify-center shrink-0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 17L10 11L14 15L20 7" stroke="#151B19" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                <circle cx="20" cy="7" r="2.5" fill="#151B19"></circle>
+              </svg>
+            </div>
+            <span class="font-headline text-title-md text-dark-mode-text tracking-tight" data-design-text-token="title-md">SmartHire AI</span>
+          </a>
+          <button id="sidebar-close" type="button" aria-label="Close navigation" class="lg:hidden p-1.5 rounded text-muted-text hover:text-dark-mode-text">
+            <span class="material-symbols-outlined text-title-md">close</span>
+          </button>
+        </div>
+
+        <nav aria-label="Primary Navigation" class="px-3 py-4 flex flex-col gap-1">
+          <a href="../dashboard/Dashboard.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded text-muted-text hover:bg-dark-forest/60 hover:text-dark-mode-text font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg">Dashboard</span>
+          </a>
+          <a href="../resume-analysis/ResumeAnalysis.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded text-muted-text hover:bg-dark-forest/60 hover:text-dark-mode-text font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">analytics</span>
+            <span data-design-text-token="label-lg">Resume Analysis</span>
+          </a>
+          <a href="../job-matching/JobMatching.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded text-muted-text hover:bg-dark-forest/60 hover:text-dark-mode-text font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">work_outline</span>
+            <span data-design-text-token="label-lg">Job Matching</span>
+          </a>
+          <a href="../resume-improvement/ResumeImprovement.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded text-muted-text hover:bg-dark-forest/60 hover:text-dark-mode-text font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_fix_high</span>
+            <span data-design-text-token="label-lg">Resume Improvement</span>
+          </a>
+          <a href="../interview-prep/InterviewPrep.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded text-muted-text hover:bg-dark-forest/60 hover:text-dark-mode-text font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">record_voice_over</span>
+            <span data-design-text-token="label-lg">Interview Preparation</span>
+          </a>
+          <a href="../ai-assistant/AiAssistant.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded text-muted-text hover:bg-dark-forest/60 hover:text-dark-mode-text font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">forum</span>
+            <span data-design-text-token="label-lg">AI Career Assistant</span>
+          </a>
+          <a href="../candidate-comparison/CandidateComparison.html" aria-current="page" class="flex items-center gap-3 px-3.5 py-2.5 rounded bg-dark-forest text-mint-green border-l-2 border-primary font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">compare_arrows</span>
+            <span data-design-text-token="label-lg">Candidate Comparison</span>
+          </a>
+          <a href="../history-reports/HistoryReports.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded text-muted-text hover:bg-dark-forest/60 hover:text-dark-mode-text font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">history</span>
+            <span data-design-text-token="label-lg">History &amp; Reports</span>
+          </a>
+          <a href="../settings/Settings.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded text-muted-text hover:bg-dark-forest/60 hover:text-dark-mode-text font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-lg">Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-4 border-t border-dark-forest">
+        <div class="flex items-center gap-3 p-2.5 rounded-md bg-dark-forest">
+          <div class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center font-headline text-label-lg shrink-0">AM</div>
+          <div class="min-w-0 flex-1">
+            <p class="font-label text-label-md text-dark-mode-text truncate" data-design-text-token="label-md">Alex Morgan</p>
+            <p class="text-body-sm text-muted-text truncate" data-design-text-token="body-sm">alex.morgan@smarthire.ai</p>
+          </div>
+          <a href="../auth-login/Login.html" aria-label="Sign out" class="p-1.5 rounded text-muted-text hover:text-mint-green">
+            <span class="material-symbols-outlined text-title-md">logout</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0 min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <header class="sticky top-0 z-20 bg-surface-container border-b border-outline px-6 py-3.5 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="sidebar-toggle" type="button" aria-label="Open navigation" class="lg:hidden p-2 rounded border border-outline text-on-surface-variant hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md">menu</span>
+          </button>
+          <div class="min-w-0">
+            <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-label-md text-on-surface-variant">
+              <span data-design-text-token="label-md">SmartHire AI</span>
+              <span class="material-symbols-outlined text-body-sm" aria-hidden="true">chevron_right</span>
+              <span class="text-primary-deep font-semibold truncate" data-design-text-token="label-md">Candidate Comparison</span>
+            </nav>
+            <h1 class="font-headline text-headline-md text-on-surface truncate" data-design-text-token="headline-md">Candidate Shortlist &amp; Ranking</h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="hidden md:flex relative items-center w-64">
+            <span class="material-symbols-outlined text-on-surface-variant absolute left-3 text-title-md pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="Search resumes, jobs, reports..." aria-label="Search workspace" class="w-full rounded border border-outline bg-surface-container-low pl-9 pr-3 py-2 text-body-sm text-on-surface placeholder:text-muted-text focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+          </div>
+          <button type="button" aria-label="Notifications" class="relative inline-flex items-center justify-center w-10 h-10 rounded border border-outline bg-surface-container text-on-surface-variant hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md">notifications</span>
+            <span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+          </button>
+          <div class="relative">
+            <button id="user-menu-btn" type="button" aria-expanded="false" aria-haspopup="true" class="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded border border-outline bg-surface-container hover:bg-surface-container-low">
+              <div class="w-7 h-7 rounded-full bg-deep-charcoal text-mint-green flex items-center justify-center font-label text-label-md">AM</div>
+              <span class="hidden sm:inline font-label text-label-md text-on-surface" data-design-text-token="label-md">Alex Morgan</span>
+              <span class="material-symbols-outlined text-body-md text-on-surface-variant" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="user-menu-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-surface-container rounded-md border border-outline shadow-lg py-1.5 z-30">
+              <a href="../settings/Settings.html" class="flex items-center gap-2.5 px-4 py-2 text-body-sm text-on-surface hover:bg-surface-container-low">Profile &amp; Settings</a>
+              <a href="../auth-login/Login.html" class="flex items-center gap-2.5 px-4 py-2 text-body-sm text-error hover:bg-error-container">Sign Out</a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 p-6 lg:p-8 max-w-[1360px] w-full mx-auto flex flex-col gap-6">
+        <!-- Page Heading & Primary Actions -->
+        <section class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <h2 class="font-display text-headline-lg text-on-surface tracking-tight" data-design-text-token="headline-lg">Candidate Comparison</h2>
+            <p class="text-body-md text-on-surface-variant mt-1" data-design-text-token="body-md">Compare up to three candidates side-by-side across ATS readiness, technical &amp; soft skills, and job compatibility.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 shrink-0">
+            <button type="button" onclick="window.showToast(&#39;Ready to select or upload a 4th candidate slot (max 3 active)&#39;)" class="inline-flex items-center gap-2 px-4 py-2.5 rounded border border-outline-strong bg-surface-container text-on-surface font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-md text-primary-deep" aria-hidden="true">person_add</span>
+              <span>Add Candidate</span>
+            </button>
+            <button type="button" onclick="window.showToast(&#39;Downloading Candidate_Comparison_Report.pdf&#39;)" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-primary-deep hover:text-on-primary-deep transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span>
+              <span data-design-text-token="label-lg">Download Comparison Report</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Candidate Selection Controls (Compare up to 3) -->
+        <section class="bg-surface-container rounded-md border border-outline p-5 sh-card-shadow flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-label text-label-md text-on-surface">Candidate Selection (Compare up to 3 candidates)</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-md">Target Role: Staff Backend Engineer</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-primary-deep">Candidate #1</span>
+              <select class="w-full rounded border border-outline-strong bg-surface-container px-3.5 py-2 text-body-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
+                <option selected>Alex Morgan â€” Staff_SWE_v6.pdf</option>
+                <option>Elena Rostova â€” Backend_Lead.pdf</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-on-surface-variant">Candidate #2</span>
+              <select class="w-full rounded border border-outline-strong bg-surface-container px-3.5 py-2 text-body-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
+                <option selected>Priya Nair â€” Platform_Lead_v4.pdf</option>
+                <option>David Kim â€” Distributed_SWE.docx</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-on-surface-variant">Candidate #3</span>
+              <select class="w-full rounded border border-outline-strong bg-surface-container px-3.5 py-2 text-body-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
+                <option selected>Marcus Chen â€” Backend_Dev_v2.docx</option>
+                <option>Sofia Alvarez â€” API_Engineer.pdf</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <!-- 3 Candidate Profile Cards -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+          <!-- Candidate 1 -->
+          <article class="bg-surface-container rounded-md border-2 border-primary p-6 sh-card-shadow flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-md">Rank #1 â€¢ Top Match</span>
+                  <h3 class="font-headline text-headline-md text-on-surface mt-2">Alex Morgan</h3>
+                  <p class="text-body-sm text-on-surface-variant truncate">Alex_Morgan_Staff_SWE_v6.pdf</p>
+                </div>
+                <div class="text-right shrink-0">
+                  <span class="font-display text-headline-lg text-primary-deep tabular-nums leading-none">92%</span>
+                  <p class="font-label text-label-md text-on-surface-variant mt-0.5">ATS Score</p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-outline text-body-sm">
+                <div><span class="text-on-surface-variant">Job Match:</span> <strong class="text-primary-deep tabular-nums">91%</strong></div>
+                <div><span class="text-on-surface-variant">Experience:</span> <strong>7.5 yrs</strong></div>
+                <div><span class="text-on-surface-variant">Tech Skills:</span> <strong class="tabular-nums">94%</strong></div>
+                <div><span class="text-on-surface-variant">Education:</span> <strong>B.S. CS</strong></div>
+              </div>
+
+              <div class="pt-3 border-t border-outline flex flex-col gap-2 text-body-sm">
+                <div class="p-2.5 rounded bg-success-container/45 text-on-surface">
+                  <span class="font-label text-label-md text-on-success-container block">Strength</span>
+                  High-throughput Python &amp; MySQL scaling (40k RPS).
+                </div>
+                <div class="p-2.5 rounded bg-warning-container/45 text-on-surface">
+                  <span class="font-label text-label-md text-on-warning-container block">Weakness</span>
+                  Lighter Kubernetes &amp; Terraform IaC coverage.
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Candidate 2 -->
+          <article class="bg-surface-container rounded-md border border-outline p-6 sh-card-shadow flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <span class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-md">Rank #2</span>
+                  <h3 class="font-headline text-headline-md text-on-surface mt-2">Priya Nair</h3>
+                  <p class="text-body-sm text-on-surface-variant truncate">Priya_Nair_Platform_v4.pdf</p>
+                </div>
+                <div class="text-right shrink-0">
+                  <span class="font-display text-headline-lg text-on-surface tabular-nums leading-none">88%</span>
+                  <p class="font-label text-label-md text-on-surface-variant mt-0.5">ATS Score</p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-outline text-body-sm">
+                <div><span class="text-on-surface-variant">Job Match:</span> <strong class="tabular-nums">86%</strong></div>
+                <div><span class="text-on-surface-variant">Experience:</span> <strong>6.0 yrs</strong></div>
+                <div><span class="text-on-surface-variant">Tech Skills:</span> <strong class="tabular-nums">89%</strong></div>
+                <div><span class="text-on-surface-variant">Education:</span> <strong>M.S. SE</strong></div>
+              </div>
+
+              <div class="pt-3 border-t border-outline flex flex-col gap-2 text-body-sm">
+                <div class="p-2.5 rounded bg-success-container/45 text-on-surface">
+                  <span class="font-label text-label-md text-on-success-container block">Strength</span>
+                  Deep Kubernetes, Terraform &amp; cloud-native IaC.
+                </div>
+                <div class="p-2.5 rounded bg-warning-container/45 text-on-surface">
+                  <span class="font-label text-label-md text-on-warning-container block">Weakness</span>
+                  Fewer direct payment ledger migration metrics.
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Candidate 3 -->
+          <article class="bg-surface-container rounded-md border border-outline p-6 sh-card-shadow flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <span class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-md">Rank #3</span>
+                  <h3 class="font-headline text-headline-md text-on-surface mt-2">Marcus Chen</h3>
+                  <p class="text-body-sm text-on-surface-variant truncate">Marcus_Chen_Backend_v2.docx</p>
+                </div>
+                <div class="text-right shrink-0">
+                  <span class="font-display text-headline-lg text-on-surface tabular-nums leading-none">81%</span>
+                  <p class="font-label text-label-md text-on-surface-variant mt-0.5">ATS Score</p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-outline text-body-sm">
+                <div><span class="text-on-surface-variant">Job Match:</span> <strong class="tabular-nums">76%</strong></div>
+                <div><span class="text-on-surface-variant">Experience:</span> <strong>4.5 yrs</strong></div>
+                <div><span class="text-on-surface-variant">Tech Skills:</span> <strong class="tabular-nums">79%</strong></div>
+                <div><span class="text-on-surface-variant">Education:</span> <strong>B.S. CE</strong></div>
+              </div>
+
+              <div class="pt-3 border-t border-outline flex flex-col gap-2 text-body-sm">
+                <div class="p-2.5 rounded bg-success-container/45 text-on-surface">
+                  <span class="font-label text-label-md text-on-success-container block">Strength</span>
+                  Strong FastAPI &amp; PostgreSQL service delivery.
+                </div>
+                <div class="p-2.5 rounded bg-warning-container/45 text-on-surface">
+                  <span class="font-label text-label-md text-on-warning-container block">Weakness</span>
+                  Below 6-year Staff experience threshold.
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Visual Comparison Charts & Detailed Matrix -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Visual Comparison Charts -->
+          <article class="lg:col-span-5 bg-surface-container rounded-md border border-outline p-6 sh-card-shadow flex flex-col gap-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-headline text-title-md text-on-surface">Visual Comparison Charts</h3>
+              <div class="flex items-center gap-3 text-label-md font-label">
+                <span class="inline-flex items-center gap-1 text-primary-deep"><span class="w-2.5 h-2.5 rounded-full bg-primary"></span>Alex</span>
+                <span class="inline-flex items-center gap-1 text-on-surface"><span class="w-2.5 h-2.5 rounded-full bg-dark-forest"></span>Priya</span>
+                <span class="inline-flex items-center gap-1 text-on-surface-variant"><span class="w-2.5 h-2.5 rounded-full bg-muted-text"></span>Marcus</span>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-4">
+              <div>
+                <div class="flex justify-between text-body-sm mb-1.5">
+                  <span class="font-medium text-on-surface">Overall ATS Score</span>
+                  <span class="font-mono text-on-surface-variant tabular-nums">92% â€¢ 88% â€¢ 81%</span>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden"><div class="h-full bg-primary rounded-full" style="width: 92%"></div></div>
+                  <div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden"><div class="h-full bg-dark-forest rounded-full" style="width: 88%"></div></div>
+                  <div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden"><div class="h-full bg-muted-text rounded-full" style="width: 81%"></div></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-body-sm mb-1.5">
+                  <span class="font-medium text-on-surface">Technical Skills</span>
+                  <span class="font-mono text-on-surface-variant tabular-nums">94% â€¢ 89% â€¢ 79%</span>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden"><div class="h-full bg-primary rounded-full" style="width: 94%"></div></div>
+                  <div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden"><div class="h-full bg-dark-forest rounded-full" style="width: 89%"></div></div>
+                  <div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden"><div class="h-full bg-muted-text rounded-full" style="width: 79%"></div></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-body-sm mb-1.5">
+                  <span class="font-medium text-on-surface">Soft Skills &amp; Leadership</span>
+                  <span class="font-mono text-on-surface-variant tabular-nums">90% â€¢ 87% â€¢ 82%</span>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden"><div class="h-full bg-primary rounded-full" style="width: 90%"></div></div>
+                  <div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden"><div class="h-full bg-dark-forest rounded-full" style="width: 87%"></div></div>
+                  <div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden"><div class="h-full bg-muted-text rounded-full" style="width: 82%"></div></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-body-sm mb-1.5">
+                  <span class="font-medium text-on-surface">Job Compatibility</span>
+                  <span class="font-mono text-on-surface-variant tabular-nums">91% â€¢ 86% â€¢ 76%</span>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden"><div class="h-full bg-primary rounded-full" style="width: 91%"></div></div>
+                  <div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden"><div class="h-full bg-dark-forest rounded-full" style="width: 86%"></div></div>
+                  <div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden"><div class="h-full bg-muted-text rounded-full" style="width: 76%"></div></div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Detailed Comparison Matrix -->
+          <article class="lg:col-span-7 bg-surface-container rounded-md border border-outline overflow-hidden sh-card-shadow">
+            <header class="px-5 py-4 border-b border-outline flex items-center justify-between gap-2">
+              <h3 class="font-headline text-title-md text-on-surface">Side-by-Side Comparison Matrix</h3>
+              <span class="font-label text-label-md text-on-surface-variant">3 Candidates</span>
+            </header>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-surface-container-low border-b border-outline">
+                  <tr>
+                    <th class="px-5 py-3 font-label text-label-md text-on-surface-variant">Criteria</th>
+                    <th class="px-5 py-3 font-label text-label-md text-primary-deep">Alex Morgan (#1)</th>
+                    <th class="px-5 py-3 font-label text-label-md text-on-surface">Priya Nair (#2)</th>
+                    <th class="px-5 py-3 font-label text-label-md text-on-surface-variant">Marcus Chen (#3)</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-outline text-body-sm">
+                  <tr>
+                    <td class="px-5 py-3 font-medium text-on-surface">Overall ATS Score</td>
+                    <td class="px-5 py-3 font-semibold text-primary-deep tabular-nums">92%</td>
+                    <td class="px-5 py-3 tabular-nums">88%</td>
+                    <td class="px-5 py-3 tabular-nums">81%</td>
+                  </tr>
+                  <tr>
+                    <td class="px-5 py-3 font-medium text-on-surface">Job Compatibility</td>
+                    <td class="px-5 py-3 font-semibold text-primary-deep tabular-nums">91% (Strong)</td>
+                    <td class="px-5 py-3 tabular-nums">86% (Strong)</td>
+                    <td class="px-5 py-3 tabular-nums">76% (Moderate)</td>
+                  </tr>
+                  <tr>
+                    <td class="px-5 py-3 font-medium text-on-surface">Technical Skills</td>
+                    <td class="px-5 py-3">Python, Flask, MySQL, Redis</td>
+                    <td class="px-5 py-3">Python, Kubernetes, Terraform</td>
+                    <td class="px-5 py-3">FastAPI, PostgreSQL, Docker</td>
+                  </tr>
+                  <tr>
+                    <td class="px-5 py-3 font-medium text-on-surface">Soft Skills</td>
+                    <td class="px-5 py-3 font-semibold text-primary-deep">Mentorship, RFC Leadership</td>
+                    <td class="px-5 py-3">Cross-Team Alignment</td>
+                    <td class="px-5 py-3">Agile Collaboration</td>
+                  </tr>
+                  <tr>
+                    <td class="px-5 py-3 font-medium text-on-surface">Work Experience</td>
+                    <td class="px-5 py-3 font-semibold text-primary-deep">7.5 yrs (Staff Lead)</td>
+                    <td class="px-5 py-3">6.0 yrs (Senior)</td>
+                    <td class="px-5 py-3">4.5 yrs (Mid-Senior)</td>
+                  </tr>
+                  <tr>
+                    <td class="px-5 py-3 font-medium text-on-surface">Education</td>
+                    <td class="px-5 py-3">B.S. Computer Science</td>
+                    <td class="px-5 py-3 font-semibold text-primary-deep">M.S. Software Eng.</td>
+                    <td class="px-5 py-3">B.S. Computer Eng.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>/* SmartHire AI â€” Shared Frontend Interactions & Flask API Hooks
+   Compatible with file:// previews and Python Flask + MySQL backend integration */
+
+(function () {
+  'use strict';
+
+  // Flask Backend Integration Endpoints (ready to connect)
+  window.SmartHireAPI = {
+    endpoints: {
+      login: '/api/auth/login',
+      register: '/api/auth/register',
+      forgotPassword: '/api/auth/forgot-password',
+      resetPassword: '/api/auth/reset-password',
+      uploadResume: '/api/resumes/upload',
+      analyzeResume: '/api/resumes/analyze',
+      matchJob: '/api/jobs/match',
+      improveResume: '/api/resumes/improve',
+      interviewPrep: '/api/interview/questions',
+      evaluateAnswer: '/api/interview/evaluate',
+      careerChat: '/api/assistant/chat',
+      compareCandidates: '/api/candidates/compare',
+      historyReports: '/api/reports',
+      settings: '/api/user/settings'
+    }
+  };
+
+  // Mobile Sidebar Drawer Toggle
+  document.addEventListener('DOMContentLoaded', function () {
+    var toggleBtn = document.getElementById('sidebar-toggle');
+    var closeBtn = document.getElementById('sidebar-close');
+    var sidebar = document.getElementById('app-sidebar');
+    var backdrop = document.getElementById('sidebar-backdrop');
+
+    function openSidebar() {
+      if (!sidebar) return;
+      sidebar.classList.remove('-translate-x-full');
+      if (backdrop) backdrop.classList.remove('hidden');
+    }
+
+    function closeSidebar() {
+      if (!sidebar) return;
+      sidebar.classList.add('-translate-x-full');
+      if (backdrop) backdrop.classList.add('hidden');
+    }
+
+    if (toggleBtn) toggleBtn.addEventListener('click', openSidebar);
+    if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
+    if (backdrop) backdrop.addEventListener('click', closeSidebar);
+
+    // Password Visibility Toggles
+    document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var targetId = btn.getAttribute('data-toggle-password');
+        var input = document.getElementById(targetId);
+        var icon = btn.querySelector('.material-symbols-outlined');
+        if (!input) return;
+        if (input.type === 'password') {
+          input.type = 'text';
+          if (icon) icon.textContent = 'visibility_off';
+          btn.setAttribute('aria-label', 'Hide password');
+        } else {
+          input.type = 'password';
+          if (icon) icon.textContent = 'visibility';
+          btn.setAttribute('aria-label', 'Show password');
+        }
+      });
+    });
+
+    // User Profile Dropdown Toggle
+    var profileBtn = document.getElementById('user-menu-btn');
+    var profileMenu = document.getElementById('user-menu-dropdown');
+    if (profileBtn && profileMenu) {
+      profileBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var isHidden = profileMenu.classList.contains('hidden');
+        profileMenu.classList.toggle('hidden', !isHidden);
+        profileBtn.setAttribute('aria-expanded', String(isHidden));
+      });
+      document.addEventListener('click', function () {
+        profileMenu.classList.add('hidden');
+        profileBtn.setAttribute('aria-expanded', 'false');
+      });
+    }
+
+    // Tab Switchers
+    document.querySelectorAll('[data-tab-group]').forEach(function (group) {
+      var groupName = group.getAttribute('data-tab-group');
+      var buttons = group.querySelectorAll('[data-tab-target]');
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var targetId = btn.getAttribute('data-tab-target');
+          buttons.forEach(function (b) {
+            b.setAttribute('aria-selected', 'false');
+            b.classList.remove('bg-primary', 'text-on-primary');
+            b.classList.add('text-on-surface-variant', 'hover:bg-surface-container-low');
+          });
+          btn.setAttribute('aria-selected', 'true');
+          btn.classList.add('bg-primary', 'text-on-primary');
+          btn.classList.remove('text-on-surface-variant', 'hover:bg-surface-container-low');
+
+          document.querySelectorAll('[data-tab-panel="' + groupName + '"]').forEach(function (panel) {
+            panel.classList.toggle('hidden', panel.id !== targetId);
+          });
+        });
+      });
+    });
+  });
+
+  // Non-intrusive Toast Feedback
+  window.showToast = function (message, type) {
+    var existing = document.getElementById('sh-toast');
+    if (existing) existing.remove();
+    var toast = document.createElement('div');
+    toast.id = 'sh-toast';
+    toast.setAttribute('role', 'status');
+    var bgClass = type === 'error' ? 'bg-error text-on-error' : 'bg-deep-charcoal text-dark-mode-text';
+    toast.className = 'fixed bottom-6 right-6 z-50 px-4 py-3 rounded-md shadow-lg border border-outline/20 font-body text-body-md flex items-center gap-2 ' + bgClass;
+    toast.innerHTML = '<span class="material-symbols-outlined text-title-md text-emerald-green">check_circle</span><span>' + message + '</span>';
+    document.body.appendChild(toast);
+    setTimeout(function () {
+      if (toast.parentNode) toast.remove();
+    }, 3200);
+  };
+})();
+</script>
+
+
+<script src="{{ url_for('static', filename='js/core.js') }}"></script>
+</body></html>

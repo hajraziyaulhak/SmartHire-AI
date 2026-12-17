@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Create Account — SmartHire AI{% endblock %}
+
+{% block body %}
+<div class="min-vh-100 d-flex flex-column justify-content-center py-5">
+  <div class="container" style="max-width: 520px;">
+    <div class="text-center mb-4">
+      <a href="/" class="sh-brand fs-4">SmartHire AI</a>
+      <p class="text-secondary small mt-1 mb-0">Create your SmartHire AI account</p>
+    </div>
+
+    <div class="sh-card">
+      <form id="registerForm">
+        <div id="regError" class="alert alert-danger d-none small" role="alert"></div>
+
+        <div class="mb-3">
+          <label for="regRole" class="form-label small fw-semibold">Account Role</label>
+          <select id="regRole" class="form-select">
+            <option value="candidate" selected>Candidate — Resume Analysis, Job Matching &amp; Applications</option>
+            <option value="recruiter">Recruiter — Job Posting, Screening &amp; Candidate Comparison</option>
+            {% if admin_setup_required or bootstrap_passcode_enabled %}
+              <option value="admin">Administrator — Platform Governance &amp; Analytics</option>
+            {% endif %}
+          </select>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label for="regName" class="form-label small fw-semibold">Full Name</label>
+            <input type="text" class="form-control" id="regName" required placeholder="Alex Morgan" />
+          </div>
+          <div class="col-md-6">
+            <label for="regLocation" class="form-label small fw-semibold">Location</label>
+            <input type="text" class="form-control" id="regLocation" placeholder="San Francisco, CA / Remote" />
+          </div>
+        </div>
+
+        <div class="mb-3 d-none" id="companyWrap">
+          <label for="regCompany" class="form-label small fw-semibold">Company Name</label>
+          <input type="text" class="form-control" id="regCompany" placeholder="Acme Corp" />
+        </div>
+
+        <div class="mb-3 d-none" id="adminPasscodeWrap">
+          <label for="regAdminPasscode" class="form-label small fw-semibold">Administrator Bootstrap Passcode</label>
+          <input type="password" class="form-control" id="regAdminPasscode" placeholder="Enter server bootstrap passcode" />
+        </div>
+
+        <div class="mb-3">
+          <label for="regHeadline" class="form-label small fw-semibold">Professional Headline (Optional)</label>
+          <input type="text" class="form-control" id="regHeadline" placeholder="Senior Backend Engineer · Python & Distributed Systems" />
+        </div>
+
+        <div class="mb-3">
+          <label for="regEmail" class="form-label small fw-semibold">Email Address</label>
+          <input type="email" class="form-control" id="regEmail" required autocomplete="email" placeholder="alex@example.com" />
+        </div>
+
+        <div class="mb-4">
+          <label for="regPassword" class="form-label small fw-semibold">Password (min 8 characters)</label>
+          <input type="password" class="form-control" id="regPassword" required minlength="8" autocomplete="new-password" />
+        </div>
+
+        <button type="submit" id="regSubmitBtn" class="btn btn-primary w-100">Create Account</button>
+      </form>
+
+      <div class="text-center mt-3 small text-secondary">
+        Already have an account? <a href="/login" class="text-decoration-none fw-semibold">Sign in</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const roleSelect = document.getElementById('regRole');
+  const companyWrap = document.getElementById('companyWrap');
+  const companyInput = document.getElementById('regCompany');
+  const passcodeWrap = document.getElementById('adminPasscodeWrap');
+  const bootstrapEnabled = {{ 'true' if bootstrap_passcode_enabled else 'false' }};
+
+  function toggleRoleFields() {
+    const role = roleSelect.value;
+    if (role === 'recruiter') {
+      companyWrap.classList.remove('d-none');
+      companyInput.required = true;
+    } else {
+      companyWrap.classList.add('d-none');
+      companyInput.required = false;
+    }
+    if (role === 'admin' && bootstrapEnabled) {
+      passcodeWrap.classList.remove('d-none');
+    } else {
+      passcodeWrap.classList.add('d-none');
+    }
+  }
+  roleSelect.addEventListener('change', toggleRoleFields);
+  toggleRoleFields();
+
+  const form = document.getElementById('registerForm');
+  const errBox = document.getElementById('regError');
+  const submitBtn = document.getElementById('regSubmitBtn');
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errBox.classList.add('d-none');
+    SmartHire.setButtonLoading(submitBtn, true, 'Creating account...');
+    try {
+      const data = await SmartHire.api('/api/auth/register', {
+        method: 'POST',
+        body: {
+          role: roleSelect.value,
+          full_name: document.getElementById('regName').value.trim(),
+          location: document.getElementById('regLocation').value.trim(),
+          company_name: companyInput.value.trim(),
+          headline: document.getElementById('regHeadline').value.trim(),
+          email: document.getElementById('regEmail').value.trim(),
+          password: document.getElementById('regPassword').value,
+          admin_passcode: document.getElementById('regAdminPasscode').value,
+        },
+      });
+      window.location.href = data.redirect_url || '/dashboard';
+    } catch (err) {
+      errBox.textContent = err.message;
+      errBox.classList.remove('d-none');
+      SmartHire.setButtonLoading(submitBtn, false);
+    }
+  });
+});
+</script>
+{% endblock %}

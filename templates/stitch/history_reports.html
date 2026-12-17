@@ -1,0 +1,712 @@
+﻿<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>History &amp; Reports â€” SmartHire AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-charcoal': '#151B19',
+        'dark-forest': '#1D2923',
+        'emerald-green': '#18A878',
+        'mint-green': '#A5E6C8',
+        'warm-ivory': '#F5F2E9',
+        'surface-card': '#FFFFFF',
+        'primary-text': '#202923',
+        'dark-mode-text': '#F5F2E9',
+        'muted-text': '#89968E',
+        'border-subtle': '#E3E8E2',
+        'primary': '#18A878',
+        'on-primary': '#151B19',
+        'primary-deep': '#006C4B',
+        'on-primary-deep': '#FFFFFF',
+        'primary-container': '#E6F4EA',
+        'on-primary-container': '#003825',
+        'secondary': '#1D2923',
+        'on-secondary': '#F5F2E9',
+        'surface': '#F5F2E9',
+        'on-surface': '#202923',
+        'surface-container-low': '#FAF8F2',
+        'surface-container': '#FFFFFF',
+        'surface-container-high': '#EFECE2',
+        'on-surface-variant': '#54615A',
+        'outline': '#E3E8E2',
+        'outline-strong': '#BCCAC1',
+        'success': '#229B69',
+        'on-success': '#222222',
+        'success-container': '#E6F4EA',
+        'on-success-container': '#003825',
+        'warning': '#E5A43B',
+        'on-warning': '#151B19',
+        'warning-container': '#FEF5E7',
+        'on-warning-container': '#5C3D0A',
+        'error': '#D95C5C',
+        'on-error': '#1D1D1D',
+        'error-container': '#FDECEC',
+        'on-error-container': '#620F14',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fragment+Mono:ital@0;1&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Manrope:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>/* SmartHire AI â€” Shared Design Tokens & Component Utilities
+   Ready for Flask / Jinja2 static serving (/static/css/smarthire.css) */
+
+:root {
+  --sh-charcoal: #151B19;
+  --sh-forest: #1D2923;
+  --sh-emerald: #18A878;
+  --sh-emerald-deep: #006C4B;
+  --sh-mint: #A5E6C8;
+  --sh-ivory: #F5F2E9;
+  --sh-card: #FFFFFF;
+  --sh-text-primary: #202923;
+  --sh-text-dark: #F5F2E9;
+  --sh-text-muted: #89968E;
+  --sh-text-variant: #54615A;
+  --sh-border: #E3E8E2;
+  --sh-success: #229B69;
+  --sh-warning: #E5A43B;
+  --sh-error: #D95C5C;
+}
+
+/* Subtle SaaS card elevation */
+.sh-card-shadow {
+  box-shadow: 0 1px 3px rgba(21, 27, 25, 0.04), 0 4px 12px rgba(21, 27, 25, 0.03);
+}
+
+/* Circular progress ring animation */
+.sh-ring-progress {
+  transition: stroke-dashoffset 400ms cubic-bezier(0.2, 0, 0, 1);
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+
+/* Custom subtle scrollbars for sidebar and chat */
+.sh-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.sh-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sh-scroll::-webkit-scrollbar-thumb {
+  background: rgba(137, 150, 142, 0.35);
+  border-radius: 9999px;
+}
+.sh-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(137, 150, 142, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-ring-progress,
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+</style>
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+<meta name="csrf-token" content="{{ csrf_token }}">
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div id="sidebar-backdrop" class="hidden fixed inset-0 z-30 bg-deep-charcoal/50 lg:hidden"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 w-[260px] bg-deep-charcoal text-dark-mode-text flex flex-col justify-between min-h-[1024px] -translate-x-full lg:translate-x-0 lg:static transition-transform duration-surface-enter ease-surface-enter shrink-0" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div>
+        <div class="px-5 py-5 flex items-center justify-between border-b border-dark-forest">
+          <a href="../dashboard/Dashboard.html" class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-md bg-primary flex items-center justify-center shrink-0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 17L10 11L14 15L20 7" stroke="#151B19" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                <circle cx="20" cy="7" r="2.5" fill="#151B19"></circle>
+              </svg>
+            </div>
+            <span class="font-headline text-title-md text-dark-mode-text tracking-tight" data-design-text-token="title-md">SmartHire AI</span>
+          </a>
+          <button id="sidebar-close" type="button" aria-label="Close navigation" class="lg:hidden p-1.5 rounded text-muted-text hover:text-dark-mode-text">
+            <span class="material-symbols-outlined text-title-md">close</span>
+          </button>
+        </div>
+
+        <nav aria-label="Primary Navigation" class="px-3 py-4 flex flex-col gap-1">
+          <a href="../dashboard/Dashboard.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded text-muted-text hover:bg-dark-forest/60 hover:text-dark-mode-text font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg">Dashboard</span>
+          </a>
+          <a href="../resume-analysis/ResumeAnalysis.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded text-muted-text hover:bg-dark-forest/60 hover:text-dark-mode-text font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">analytics</span>
+            <span data-design-text-token="label-lg">Resume Analysis</span>
+          </a>
+          <a href="../job-matching/JobMatching.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded text-muted-text hover:bg-dark-forest/60 hover:text-dark-mode-text font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">work_outline</span>
+            <span data-design-text-token="label-lg">Job Matching</span>
+          </a>
+          <a href="../resume-improvement/ResumeImprovement.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded text-muted-text hover:bg-dark-forest/60 hover:text-dark-mode-text font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_fix_high</span>
+            <span data-design-text-token="label-lg">Resume Improvement</span>
+          </a>
+          <a href="../interview-prep/InterviewPrep.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded text-muted-text hover:bg-dark-forest/60 hover:text-dark-mode-text font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">record_voice_over</span>
+            <span data-design-text-token="label-lg">Interview Preparation</span>
+          </a>
+          <a href="../ai-assistant/AiAssistant.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded text-muted-text hover:bg-dark-forest/60 hover:text-dark-mode-text font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">forum</span>
+            <span data-design-text-token="label-lg">AI Career Assistant</span>
+          </a>
+          <a href="../candidate-comparison/CandidateComparison.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded text-muted-text hover:bg-dark-forest/60 hover:text-dark-mode-text font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">compare_arrows</span>
+            <span data-design-text-token="label-lg">Candidate Comparison</span>
+          </a>
+          <a href="../history-reports/HistoryReports.html" aria-current="page" class="flex items-center gap-3 px-3.5 py-2.5 rounded bg-dark-forest text-mint-green border-l-2 border-primary font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">history</span>
+            <span data-design-text-token="label-lg">History &amp; Reports</span>
+          </a>
+          <a href="../settings/Settings.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded text-muted-text hover:bg-dark-forest/60 hover:text-dark-mode-text font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-lg">Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-4 border-t border-dark-forest">
+        <div class="flex items-center gap-3 p-2.5 rounded-md bg-dark-forest">
+          <div class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center font-headline text-label-lg shrink-0">AM</div>
+          <div class="min-w-0 flex-1">
+            <p class="font-label text-label-md text-dark-mode-text truncate" data-design-text-token="label-md">Alex Morgan</p>
+            <p class="text-body-sm text-muted-text truncate" data-design-text-token="body-sm">alex.morgan@smarthire.ai</p>
+          </div>
+          <a href="../auth-login/Login.html" aria-label="Sign out" class="p-1.5 rounded text-muted-text hover:text-mint-green">
+            <span class="material-symbols-outlined text-title-md">logout</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0 min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <header class="sticky top-0 z-20 bg-surface-container border-b border-outline px-6 py-3.5 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="sidebar-toggle" type="button" aria-label="Open navigation" class="lg:hidden p-2 rounded border border-outline text-on-surface-variant hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md">menu</span>
+          </button>
+          <div class="min-w-0">
+            <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-label-md text-on-surface-variant">
+              <span data-design-text-token="label-md">SmartHire AI</span>
+              <span class="material-symbols-outlined text-body-sm" aria-hidden="true">chevron_right</span>
+              <span class="text-primary-deep font-semibold" data-design-text-token="label-md">History &amp; Reports</span>
+            </nav>
+            <h1 class="font-headline text-headline-md text-on-surface truncate" data-design-text-token="headline-md">Analysis History &amp; Saved Reports</h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="hidden md:flex relative items-center w-64">
+            <span class="material-symbols-outlined text-on-surface-variant absolute left-3 text-title-md pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="Search resumes, jobs, reports..." aria-label="Search workspace" class="w-full rounded border border-outline bg-surface-container-low pl-9 pr-3 py-2 text-body-sm text-on-surface placeholder:text-muted-text focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+          </div>
+          <button type="button" aria-label="Notifications" class="relative inline-flex items-center justify-center w-10 h-10 rounded border border-outline bg-surface-container text-on-surface-variant hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md">notifications</span>
+            <span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+          </button>
+          <div class="relative">
+            <button id="user-menu-btn" type="button" aria-expanded="false" aria-haspopup="true" class="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded border border-outline bg-surface-container hover:bg-surface-container-low">
+              <div class="w-7 h-7 rounded-full bg-deep-charcoal text-mint-green flex items-center justify-center font-label text-label-md">AM</div>
+              <span class="hidden sm:inline font-label text-label-md text-on-surface" data-design-text-token="label-md">Alex Morgan</span>
+              <span class="material-symbols-outlined text-body-md text-on-surface-variant" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="user-menu-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-surface-container rounded-md border border-outline shadow-lg py-1.5 z-30">
+              <a href="../settings/Settings.html" class="flex items-center gap-2.5 px-4 py-2 text-body-sm text-on-surface hover:bg-surface-container-low">Profile &amp; Settings</a>
+              <a href="../auth-login/Login.html" class="flex items-center gap-2.5 px-4 py-2 text-body-sm text-error hover:bg-error-container">Sign Out</a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 p-6 lg:p-8 max-w-[1360px] w-full mx-auto flex flex-col gap-6">
+        <!-- Page Heading & State Preview Toggle -->
+        <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="font-display text-headline-lg text-on-surface tracking-tight" data-design-text-token="headline-lg">Analysis History &amp; Reports</h2>
+            <p class="text-body-md text-on-surface-variant mt-1" data-design-text-token="body-md">Track past resume audits, compare ATS &amp; job match trends, and export diagnostic reports.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 shrink-0">
+            <div class="inline-flex items-center gap-1 p-1 rounded bg-surface-container border border-outline" role="group" aria-label="History View State">
+              <button type="button" id="history-filled-btn" class="px-3 py-1.5 rounded bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change">All Reports</button>
+              <button type="button" id="history-empty-btn" class="px-3 py-1.5 rounded text-on-surface-variant hover:text-on-surface font-label text-label-md transition-colors duration-state-change">Empty State</button>
+            </div>
+            <a href="../resume-upload/ResumeUpload.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-primary-deep hover:text-on-primary-deep transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">upload_file</span>
+              <span>New Analysis</span>
+            </a>
+          </div>
+        </section>
+
+        <!-- Summary Cards + Total Analyses -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <article class="bg-dark-forest text-dark-mode-text rounded-md p-5 sh-card-shadow flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-mint-green">Total Analyses</span>
+              <span class="material-symbols-outlined text-mint-green text-title-md" aria-hidden="true">analytics</span>
+            </div>
+            <div>
+              <p class="font-display text-headline-lg text-dark-mode-text tabular-nums">24</p>
+              <p class="text-body-sm text-dark-mode-text/80 mt-0.5">+6 completed this month</p>
+            </div>
+          </article>
+
+          <article class="bg-surface-container rounded-md border border-outline p-5 sh-card-shadow flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-variant">Average ATS Score</span>
+              <span class="material-symbols-outlined text-primary-deep text-title-md" aria-hidden="true">verified</span>
+            </div>
+            <div>
+              <p class="font-display text-headline-lg text-on-surface tabular-nums">87 / 100</p>
+              <p class="text-body-sm text-primary-deep mt-0.5">+11 pts vs. initial upload</p>
+            </div>
+          </article>
+
+          <article class="bg-surface-container rounded-md border border-outline p-5 sh-card-shadow flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-variant">Avg Job Match</span>
+              <span class="material-symbols-outlined text-primary-deep text-title-md" aria-hidden="true">work_outline</span>
+            </div>
+            <div>
+              <p class="font-display text-headline-lg text-on-surface tabular-nums">86%</p>
+              <p class="text-body-sm text-on-surface-variant mt-0.5">Across 9 target roles</p>
+            </div>
+          </article>
+
+          <article class="bg-surface-container rounded-md border border-outline p-5 sh-card-shadow flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-variant">Exported Reports</span>
+              <span class="material-symbols-outlined text-primary-deep text-title-md" aria-hidden="true">description</span>
+            </div>
+            <div>
+              <p class="font-display text-headline-lg text-on-surface tabular-nums">12</p>
+              <p class="text-body-sm text-on-surface-variant mt-0.5">PDF &amp; DOCX summaries</p>
+            </div>
+          </article>
+        </section>
+
+        <!-- Search, Date Filter & Score Filter Bar -->
+        <section class="bg-surface-container rounded-md border border-outline p-5 sh-card-shadow flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="relative flex-1 min-w-[240px]">
+            <span class="material-symbols-outlined text-on-surface-variant absolute left-3 top-2.5 text-title-md pointer-events-none" aria-hidden="true">search</span>
+            <input id="history-search" type="search" placeholder="Search by resume filename..." aria-label="Search resume history" class="w-full rounded border border-outline-strong bg-surface-container-low pl-9 pr-3 py-2 text-body-sm text-on-surface placeholder:text-muted-text focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <select id="date-filter" aria-label="Filter by date" class="rounded border border-outline-strong bg-surface-container px-3.5 py-2 text-body-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
+              <option value="all">All Dates</option>
+              <option value="7">Last 7 Days</option>
+              <option value="30" selected>Last 30 Days</option>
+              <option value="90">Last 90 Days</option>
+            </select>
+            <select id="score-filter" aria-label="Filter by ATS score" class="rounded border border-outline-strong bg-surface-container px-3.5 py-2 text-body-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20">
+              <option value="all" selected>All Scores</option>
+              <option value="90">90+ (Top Tier)</option>
+              <option value="80">80 â€“ 89 (Strong)</option>
+              <option value="below80">Below 80 (Needs Work)</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- Resume Analysis History Table + Pagination + Empty State -->
+        <section id="history-table-card" class="bg-surface-container rounded-md border border-outline overflow-hidden sh-card-shadow">
+          <div id="history-table-wrap" class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-surface-container-low border-b border-outline">
+                <tr>
+                  <th class="px-5 py-3.5 font-label text-label-md text-on-surface-variant">Resume Filename</th>
+                  <th class="px-5 py-3.5 font-label text-label-md text-on-surface-variant whitespace-nowrap">Analysis Date</th>
+                  <th class="px-5 py-3.5 font-label text-label-md text-on-surface-variant whitespace-nowrap">ATS Score</th>
+                  <th class="px-5 py-3.5 font-label text-label-md text-on-surface-variant whitespace-nowrap">Job Match %</th>
+                  <th class="px-5 py-3.5 font-label text-label-md text-on-surface-variant whitespace-nowrap">Status</th>
+                  <th class="px-5 py-3.5 font-label text-label-md text-on-surface-variant text-right whitespace-nowrap">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody" class="divide-y divide-outline text-body-sm">
+                <tr class="history-row hover:bg-surface-container-low transition-colors duration-state-change" data-name="alex_morgan_staff_swe_v6.pdf" data-score="92">
+                  <td class="px-5 py-4 font-medium text-on-surface">Alex_Morgan_Staff_SWE_v6.pdf</td>
+                  <td class="px-5 py-4 text-on-surface-variant tabular-nums whitespace-nowrap">Dec 16, 2026</td>
+                  <td class="px-5 py-4 font-semibold text-primary-deep tabular-nums whitespace-nowrap">92 / 100</td>
+                  <td class="px-5 py-4 font-semibold text-primary-deep tabular-nums whitespace-nowrap">91%</td>
+                  <td class="px-5 py-4 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-md">Optimized</span></td>
+                  <td class="px-5 py-4 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center gap-3">
+                      <a href="../resume-analysis/ResumeAnalysis.html" class="font-label text-label-md text-primary-deep hover:underline">View Report</a>
+                      <button type="button" onclick="window.showToast(&#39;Downloading Alex_Morgan_Staff_SWE_v6_Report.pdf&#39;)" class="font-label text-label-md text-on-surface-variant hover:text-on-surface">Download Report</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr class="history-row hover:bg-surface-container-low transition-colors duration-state-change" data-name="alex_morgan_stripe_payments_v5.pdf" data-score="90">
+                  <td class="px-5 py-4 font-medium text-on-surface">Alex_Morgan_Stripe_Payments_v5.pdf</td>
+                  <td class="px-5 py-4 text-on-surface-variant tabular-nums whitespace-nowrap">Dec 15, 2026</td>
+                  <td class="px-5 py-4 font-semibold text-primary-deep tabular-nums whitespace-nowrap">90 / 100</td>
+                  <td class="px-5 py-4 font-semibold text-primary-deep tabular-nums whitespace-nowrap">89%</td>
+                  <td class="px-5 py-4 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-md">Completed</span></td>
+                  <td class="px-5 py-4 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center gap-3">
+                      <a href="../resume-analysis/ResumeAnalysis.html" class="font-label text-label-md text-primary-deep hover:underline">View Report</a>
+                      <button type="button" onclick="window.showToast(&#39;Downloading Alex_Morgan_Stripe_Payments_v5_Report.pdf&#39;)" class="font-label text-label-md text-on-surface-variant hover:text-on-surface">Download Report</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr class="history-row hover:bg-surface-container-low transition-colors duration-state-change" data-name="alex_morgan_platform_lead.docx" data-score="84">
+                  <td class="px-5 py-4 font-medium text-on-surface">Alex_Morgan_Platform_Lead.docx</td>
+                  <td class="px-5 py-4 text-on-surface-variant tabular-nums whitespace-nowrap">Dec 09, 2026</td>
+                  <td class="px-5 py-4 font-semibold text-primary-deep tabular-nums whitespace-nowrap">84 / 100</td>
+                  <td class="px-5 py-4 font-semibold text-on-surface tabular-nums whitespace-nowrap">83%</td>
+                  <td class="px-5 py-4 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-md">Completed</span></td>
+                  <td class="px-5 py-4 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center gap-3">
+                      <a href="../resume-analysis/ResumeAnalysis.html" class="font-label text-label-md text-primary-deep hover:underline">View Report</a>
+                      <button type="button" onclick="window.showToast(&#39;Downloading Alex_Morgan_Platform_Lead_Report.pdf&#39;)" class="font-label text-label-md text-on-surface-variant hover:text-on-surface">Download Report</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr class="history-row hover:bg-surface-container-low transition-colors duration-state-change" data-name="alex_morgan_backend_general.pdf" data-score="76">
+                  <td class="px-5 py-4 font-medium text-on-surface">Alex_Morgan_Backend_General.pdf</td>
+                  <td class="px-5 py-4 text-on-surface-variant tabular-nums whitespace-nowrap">Dec 01, 2026</td>
+                  <td class="px-5 py-4 font-semibold text-on-warning-container tabular-nums whitespace-nowrap">76 / 100</td>
+                  <td class="px-5 py-4 font-semibold text-on-warning-container tabular-nums whitespace-nowrap">74%</td>
+                  <td class="px-5 py-4 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-md">Needs Review</span></td>
+                  <td class="px-5 py-4 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center gap-3">
+                      <a href="../resume-analysis/ResumeAnalysis.html" class="font-label text-label-md text-primary-deep hover:underline">View Report</a>
+                      <button type="button" onclick="window.showToast(&#39;Downloading Alex_Morgan_Backend_General_Report.pdf&#39;)" class="font-label text-label-md text-on-surface-variant hover:text-on-surface">Download Report</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr class="history-row hover:bg-surface-container-low transition-colors duration-state-change" data-name="alex_morgan_swe_2025_archive.pdf" data-score="71">
+                  <td class="px-5 py-4 font-medium text-on-surface">Alex_Morgan_SWE_2025_Archive.pdf</td>
+                  <td class="px-5 py-4 text-on-surface-variant tabular-nums whitespace-nowrap">Nov 18, 2026</td>
+                  <td class="px-5 py-4 font-semibold text-on-warning-container tabular-nums whitespace-nowrap">71 / 100</td>
+                  <td class="px-5 py-4 font-semibold text-on-warning-container tabular-nums whitespace-nowrap">68%</td>
+                  <td class="px-5 py-4 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-md">Archived</span></td>
+                  <td class="px-5 py-4 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center gap-3">
+                      <a href="../resume-analysis/ResumeAnalysis.html" class="font-label text-label-md text-primary-deep hover:underline">View Report</a>
+                      <button type="button" onclick="window.showToast(&#39;Downloading Alex_Morgan_SWE_2025_Archive_Report.pdf&#39;)" class="font-label text-label-md text-on-surface-variant hover:text-on-surface">Download Report</button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination Bar -->
+          <div id="history-pagination" class="px-5 py-3.5 border-t border-outline bg-surface-container-low flex flex-wrap items-center justify-between gap-3">
+            <span class="text-body-sm text-on-surface-variant">Showing <strong class="text-on-surface">1â€“5</strong> of <strong class="text-on-surface">24</strong> analyses</span>
+            <nav aria-label="Pagination" class="inline-flex items-center gap-1.5">
+              <button type="button" disabled class="px-3 py-1.5 rounded border border-outline bg-surface-container text-on-surface-variant font-label text-label-md opacity-60 cursor-not-allowed">Previous</button>
+              <button type="button" aria-current="page" class="px-3 py-1.5 rounded bg-primary text-on-primary font-label text-label-md">1</button>
+              <button type="button" onclick="window.showToast(&#39;Loaded page 2 of analysis history&#39;)" class="px-3 py-1.5 rounded border border-outline bg-surface-container text-on-surface hover:bg-surface-container-low font-label text-label-md">2</button>
+              <button type="button" onclick="window.showToast(&#39;Loaded page 3 of analysis history&#39;)" class="px-3 py-1.5 rounded border border-outline bg-surface-container text-on-surface hover:bg-surface-container-low font-label text-label-md">3</button>
+              <button type="button" onclick="window.showToast(&#39;Loaded next page&#39;)" class="px-3 py-1.5 rounded border border-outline bg-surface-container text-on-surface hover:bg-surface-container-low font-label text-label-md">Next</button>
+            </nav>
+          </div>
+
+          <!-- Empty History State (hidden by default; shown when Empty State button or 0 search matches) -->
+          <div id="empty-history-state" class="hidden p-10 flex-col items-center justify-center text-center gap-4">
+            <div class="w-14 h-14 rounded-full bg-surface-container-low border border-outline flex items-center justify-center text-primary-deep">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">folder_off</span>
+            </div>
+            <div class="max-w-md">
+              <h3 class="font-headline text-headline-md text-on-surface">No Analysis History Found</h3>
+              <p class="text-body-md text-on-surface-variant mt-1">Upload a resume or adjust your search and score filters to view saved AI reports.</p>
+            </div>
+            <a href="../resume-upload/ResumeUpload.html" class="inline-flex items-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-primary-deep hover:text-on-primary-deep transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">upload_file</span>
+              <span>Upload Your First Resume</span>
+            </a>
+          </div>
+        </section>
+
+        <!-- Recent Activity Panel -->
+        <section class="bg-surface-container rounded-md border border-outline p-6 sh-card-shadow flex flex-col gap-4">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-headline text-title-md text-on-surface">Recent Activity</h3>
+            <span class="font-label text-label-md text-primary-deep">Latest 4 Events</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="p-4 rounded bg-surface-container-low border border-outline flex items-start gap-3">
+              <span class="material-symbols-outlined text-primary-deep text-title-md shrink-0" aria-hidden="true">analytics</span>
+              <div class="min-w-0">
+                <p class="font-label text-label-md text-on-surface">Resume Audit Completed</p>
+                <p class="text-body-sm text-on-surface-variant mt-0.5 truncate">Alex_Morgan_Staff_SWE_v6.pdf</p>
+                <p class="font-mono text-label-md text-primary-deep mt-1">Dec 16 â€¢ 92/100</p>
+              </div>
+            </div>
+            <div class="p-4 rounded bg-surface-container-low border border-outline flex items-start gap-3">
+              <span class="material-symbols-outlined text-primary-deep text-title-md shrink-0" aria-hidden="true">work_outline</span>
+              <div class="min-w-0">
+                <p class="font-label text-label-md text-on-surface">Job Match Run</p>
+                <p class="text-body-sm text-on-surface-variant mt-0.5 truncate">Staff Backend Engineer â€” Stripe</p>
+                <p class="font-mono text-label-md text-primary-deep mt-1">Dec 15 â€¢ 91% Match</p>
+              </div>
+            </div>
+            <div class="p-4 rounded bg-surface-container-low border border-outline flex items-start gap-3">
+              <span class="material-symbols-outlined text-primary-deep text-title-md shrink-0" aria-hidden="true">auto_fix_high</span>
+              <div class="min-w-0">
+                <p class="font-label text-label-md text-on-surface">AI Rewrite Exported</p>
+                <p class="text-body-sm text-on-surface-variant mt-0.5 truncate">Summary &amp; 2020â€“2022 bullets</p>
+                <p class="font-mono text-label-md text-on-surface-variant mt-1">Dec 12 â€¢ DOCX</p>
+              </div>
+            </div>
+            <div class="p-4 rounded bg-surface-container-low border border-outline flex items-start gap-3">
+              <span class="material-symbols-outlined text-primary-deep text-title-md shrink-0" aria-hidden="true">compare_arrows</span>
+              <div class="min-w-0">
+                <p class="font-label text-label-md text-on-surface">Candidate Comparison</p>
+                <p class="text-body-sm text-on-surface-variant mt-0.5 truncate">3 Staff Backend profiles ranked</p>
+                <p class="font-mono text-label-md text-on-surface-variant mt-1">Dec 09 â€¢ PDF</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>/* SmartHire AI â€” Shared Frontend Interactions & Flask API Hooks
+   Compatible with file:// previews and Python Flask + MySQL backend integration */
+
+(function () {
+  'use strict';
+
+  // Flask Backend Integration Endpoints (ready to connect)
+  window.SmartHireAPI = {
+    endpoints: {
+      login: '/api/auth/login',
+      register: '/api/auth/register',
+      forgotPassword: '/api/auth/forgot-password',
+      resetPassword: '/api/auth/reset-password',
+      uploadResume: '/api/resumes/upload',
+      analyzeResume: '/api/resumes/analyze',
+      matchJob: '/api/jobs/match',
+      improveResume: '/api/resumes/improve',
+      interviewPrep: '/api/interview/questions',
+      evaluateAnswer: '/api/interview/evaluate',
+      careerChat: '/api/assistant/chat',
+      compareCandidates: '/api/candidates/compare',
+      historyReports: '/api/reports',
+      settings: '/api/user/settings'
+    }
+  };
+
+  // Mobile Sidebar Drawer Toggle
+  document.addEventListener('DOMContentLoaded', function () {
+    var toggleBtn = document.getElementById('sidebar-toggle');
+    var closeBtn = document.getElementById('sidebar-close');
+    var sidebar = document.getElementById('app-sidebar');
+    var backdrop = document.getElementById('sidebar-backdrop');
+
+    function openSidebar() {
+      if (!sidebar) return;
+      sidebar.classList.remove('-translate-x-full');
+      if (backdrop) backdrop.classList.remove('hidden');
+    }
+
+    function closeSidebar() {
+      if (!sidebar) return;
+      sidebar.classList.add('-translate-x-full');
+      if (backdrop) backdrop.classList.add('hidden');
+    }
+
+    if (toggleBtn) toggleBtn.addEventListener('click', openSidebar);
+    if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
+    if (backdrop) backdrop.addEventListener('click', closeSidebar);
+
+    // Password Visibility Toggles
+    document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var targetId = btn.getAttribute('data-toggle-password');
+        var input = document.getElementById(targetId);
+        var icon = btn.querySelector('.material-symbols-outlined');
+        if (!input) return;
+        if (input.type === 'password') {
+          input.type = 'text';
+          if (icon) icon.textContent = 'visibility_off';
+          btn.setAttribute('aria-label', 'Hide password');
+        } else {
+          input.type = 'password';
+          if (icon) icon.textContent = 'visibility';
+          btn.setAttribute('aria-label', 'Show password');
+        }
+      });
+    });
+
+    // User Profile Dropdown Toggle
+    var profileBtn = document.getElementById('user-menu-btn');
+    var profileMenu = document.getElementById('user-menu-dropdown');
+    if (profileBtn && profileMenu) {
+      profileBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var isHidden = profileMenu.classList.contains('hidden');
+        profileMenu.classList.toggle('hidden', !isHidden);
+        profileBtn.setAttribute('aria-expanded', String(isHidden));
+      });
+      document.addEventListener('click', function () {
+        profileMenu.classList.add('hidden');
+        profileBtn.setAttribute('aria-expanded', 'false');
+      });
+    }
+
+    // Tab Switchers
+    document.querySelectorAll('[data-tab-group]').forEach(function (group) {
+      var groupName = group.getAttribute('data-tab-group');
+      var buttons = group.querySelectorAll('[data-tab-target]');
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var targetId = btn.getAttribute('data-tab-target');
+          buttons.forEach(function (b) {
+            b.setAttribute('aria-selected', 'false');
+            b.classList.remove('bg-primary', 'text-on-primary');
+            b.classList.add('text-on-surface-variant', 'hover:bg-surface-container-low');
+          });
+          btn.setAttribute('aria-selected', 'true');
+          btn.classList.add('bg-primary', 'text-on-primary');
+          btn.classList.remove('text-on-surface-variant', 'hover:bg-surface-container-low');
+
+          document.querySelectorAll('[data-tab-panel="' + groupName + '"]').forEach(function (panel) {
+            panel.classList.toggle('hidden', panel.id !== targetId);
+          });
+        });
+      });
+    });
+  });
+
+  // Non-intrusive Toast Feedback
+  window.showToast = function (message, type) {
+    var existing = document.getElementById('sh-toast');
+    if (existing) existing.remove();
+    var toast = document.createElement('div');
+    toast.id = 'sh-toast';
+    toast.setAttribute('role', 'status');
+    var bgClass = type === 'error' ? 'bg-error text-on-error' : 'bg-deep-charcoal text-dark-mode-text';
+    toast.className = 'fixed bottom-6 right-6 z-50 px-4 py-3 rounded-md shadow-lg border border-outline/20 font-body text-body-md flex items-center gap-2 ' + bgClass;
+    toast.innerHTML = '<span class="material-symbols-outlined text-title-md text-emerald-green">check_circle</span><span>' + message + '</span>';
+    document.body.appendChild(toast);
+    setTimeout(function () {
+      if (toast.parentNode) toast.remove();
+    }, 3200);
+  };
+})();
+</script>
+  <script>
+    (function () {
+      const filledBtn = document.getElementById('history-filled-btn');
+      const emptyBtn = document.getElementById('history-empty-btn');
+      const tableWrap = document.getElementById('history-table-wrap');
+      const pagination = document.getElementById('history-pagination');
+      const emptyState = document.getElementById('empty-history-state');
+      const searchInput = document.getElementById('history-search');
+      const scoreFilter = document.getElementById('score-filter');
+      const rows = document.querySelectorAll('.history-row');
+
+      function setHistoryEmpty(isEmpty) {
+        tableWrap.classList.toggle('hidden', isEmpty);
+        pagination.classList.toggle('hidden', isEmpty);
+        emptyState.classList.toggle('hidden', !isEmpty);
+        emptyState.classList.toggle('flex', isEmpty);
+        filledBtn.className = !isEmpty
+          ? 'px-3 py-1.5 rounded bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change'
+          : 'px-3 py-1.5 rounded text-on-surface-variant hover:text-on-surface font-label text-label-md transition-colors duration-state-change';
+        emptyBtn.className = isEmpty
+          ? 'px-3 py-1.5 rounded bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change'
+          : 'px-3 py-1.5 rounded text-on-surface-variant hover:text-on-surface font-label text-label-md transition-colors duration-state-change';
+      }
+
+      function applyFilters() {
+        const q = (searchInput.value || '').trim().toLowerCase();
+        const s = scoreFilter.value;
+        let visible = 0;
+        rows.forEach((row) => {
+          const name = row.dataset.name || '';
+          const score = Number(row.dataset.score || 0);
+          const matchText = !q || name.includes(q);
+          let matchScore = true;
+          if (s === '90') matchScore = score >= 90;
+          else if (s === '80') matchScore = score >= 80 && score < 90;
+          else if (s === 'below80') matchScore = score < 80;
+          const show = matchText && matchScore;
+          row.classList.toggle('hidden', !show);
+          if (show) visible++;
+        });
+        setHistoryEmpty(visible === 0);
+      }
+
+      filledBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        scoreFilter.value = 'all';
+        rows.forEach((r) => r.classList.remove('hidden'));
+        setHistoryEmpty(false);
+      });
+      emptyBtn.addEventListener('click', () => setHistoryEmpty(true));
+      searchInput.addEventListener('input', applyFilters);
+      scoreFilter.addEventListener('change', applyFilters);
+    })();
+  </script>
+
+
+<script src="{{ url_for('static', filename='js/core.js') }}"></script>
+</body></html>

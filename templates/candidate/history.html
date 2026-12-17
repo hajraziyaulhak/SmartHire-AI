@@ -1,0 +1,103 @@
+{% extends "app_shell.html" %}
+{% block content %}
+<div class="sh-card">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h5 fw-bold mb-0">Analysis History &amp; PDF Reports</h2>
+    <select id="historyTypeFilter" class="form-select form-select-sm" style="width: auto;">
+      <option value="">All Types</option>
+      <option value="resume_audit">ATS Audits</option>
+      <option value="job_match">Job Matches</option>
+      <option value="resume_improvement">Resume Improvements</option>
+    </select>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table sh-table mb-0">
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Target / Title</th>
+          <th>Resume</th>
+          <th>ATS</th>
+          <th>Match</th>
+          <th>Date</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="historyBody">
+        <tr><td colspan="7" class="text-secondary small py-4">Loading history...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal fade" id="historyDetailModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="historyDetailTitle">Analysis Details</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="historyDetailBody"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const tbody = document.getElementById('historyBody');
+  const filterSel = document.getElementById('historyTypeFilter');
+  const detailModal = new bootstrap.Modal(document.getElementById('historyDetailModal'));
+
+  async function loadHistory() {
+    const type = filterSel.value;
+    const url = type ? `/api/analyses?type=${encodeURIComponent(type)}` : '/api/analyses';
+    const data = await SmartHire.api(url);
+    const list = data.analyses || [];
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-secondary small py-4">No saved analyses found.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map(a => `
+      <tr>
+        <td class="text-capitalize small">${SmartHire.escapeHtml((a.analysis_type || '').replace('_', ' '))}</td>
+        <td class="fw-semibold">${SmartHire.escapeHtml(a.target_job_title || '—')}</td>
+        <td class="small text-secondary">${SmartHire.escapeHtml(a.resume_title || '—')}</td>
+        <td class="sh-mono">${a.ats_score != null ? a.ats_score : '—'}</td>
+        <td class="sh-mono">${a.match_score != null ? a.match_score + '%' : '—'}</td>
+        <td class="sh-mono small">${SmartHire.formatDate(a.created_at)}</td>
+        <td class="text-end text-nowrap">
+          <button class="btn btn-outline-secondary btn-sm js-view-ana" data-id="${a.id}">View</button>
+          <a href="/api/analyses/${a.id}/report.pdf" class="btn btn-outline-dark btn-sm">PDF</a>
+          <button class="btn btn-outline-danger btn-sm js-del-ana" data-id="${a.id}">Delete</button>
+        </td>
+      </tr>
+    `).join('');
+
+    tbody.querySelectorAll('.js-view-ana').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const d = await SmartHire.api(`/api/analyses/${btn.dataset.id}`);
+        const ana = d.analysis;
+        document.getElementById('historyDetailTitle').textContent = ana.target_job_title || 'Analysis Details';
+        document.getElementById('historyDetailBody').innerHTML = `<pre class="sh-pre-wrap small bg-light p-3 rounded border mb-0">${SmartHire.escapeHtml(JSON.stringify(ana.result, null, 2))}</pre>`;
+        detailModal.show();
+      });
+    });
+
+    tbody.querySelectorAll('.js-del-ana').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        await SmartHire.api(`/api/analyses/${btn.dataset.id}`, { method: 'DELETE' });
+        SmartHire.showToast('Analysis deleted.', 'success');
+        loadHistory();
+      });
+    });
+  }
+
+  filterSel.addEventListener('change', () => loadHistory().catch(err => SmartHire.showToast(err.message, 'error')));
+  loadHistory().catch(err => SmartHire.showToast(err.message, 'error'));
+});
+</script>
+{% endblock %}

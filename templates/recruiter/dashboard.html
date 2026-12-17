@@ -1,0 +1,112 @@
+{% extends "app_shell.html" %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Recruiter Overview</h1>
+    <p class="text-secondary small mb-0">{{ current_user.company_name or 'Hiring Workspace' }} · Manage job postings and evaluate candidates.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="/recruiter/candidates" class="btn btn-outline-secondary btn-sm">Search Candidates</a>
+    <a href="/recruiter/jobs" class="btn btn-primary btn-sm">Post New Job</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="sh-card h-100">
+      <div class="small text-secondary mb-1">Open Roles</div>
+      <div class="sh-stat-value" id="recOpenJobs">—</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="sh-card h-100">
+      <div class="small text-secondary mb-1">Total Applications</div>
+      <div class="sh-stat-value" id="recTotalApps">—</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="sh-card h-100">
+      <div class="small text-secondary mb-1">Shortlisted / Interview</div>
+      <div class="sh-stat-value" id="recShortlisted">—</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="sh-card h-100">
+      <div class="small text-secondary mb-1">Offers Extended</div>
+      <div class="sh-stat-value" id="recOffered">—</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="sh-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0">My Job Postings</h2>
+        <a href="/recruiter/jobs" class="small text-decoration-none">Manage jobs</a>
+      </div>
+      <div id="recJobsList" class="small text-secondary">Loading...</div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="sh-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0">Latest Applicants</h2>
+        <a href="/recruiter/applicants" class="small text-decoration-none">Open pipeline</a>
+      </div>
+      <div id="recAppsList" class="small text-secondary">Loading...</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  try {
+    const [jobsData, appsData] = await Promise.all([
+      SmartHire.api('/api/jobs?mine=1'),
+      SmartHire.api('/api/applications'),
+    ]);
+    const jobs = jobsData.jobs || [];
+    const apps = appsData.applications || [];
+
+    document.getElementById('recOpenJobs').textContent = jobs.filter(j => j.status === 'open').length;
+    document.getElementById('recTotalApps').textContent = apps.length;
+    document.getElementById('recShortlisted').textContent = apps.filter(a => ['shortlisted', 'interview'].includes(a.status)).length;
+    document.getElementById('recOffered').textContent = apps.filter(a => a.status === 'offered').length;
+
+    const jEl = document.getElementById('recJobsList');
+    jEl.innerHTML = jobs.length
+      ? jobs.slice(0, 5).map(j => `
+          <div class="py-2 border-bottom d-flex justify-content-between align-items-center gap-2">
+            <div class="text-truncate">
+              <div class="fw-semibold text-dark text-truncate">${SmartHire.escapeHtml(j.title)}</div>
+              <div class="text-muted">${SmartHire.escapeHtml(j.location)} · ${j.application_count} applicant${j.application_count === 1 ? '' : 's'}</div>
+            </div>
+            <span class="sh-status-text sh-status-${SmartHire.escapeHtml(j.status)} text-capitalize">${SmartHire.escapeHtml(j.status)}</span>
+          </div>
+        `).join('')
+      : '<div class="py-3">No job postings yet. <a href="/recruiter/jobs">Create your first job</a>.</div>';
+
+    const aEl = document.getElementById('recAppsList');
+    aEl.innerHTML = apps.length
+      ? apps.slice(0, 5).map(a => `
+          <div class="py-2 border-bottom d-flex justify-content-between align-items-center gap-2">
+            <div class="text-truncate">
+              <div class="fw-semibold text-dark text-truncate">${SmartHire.escapeHtml(a.candidate_name)}</div>
+              <div class="text-muted text-truncate">${SmartHire.escapeHtml(a.job_title)}</div>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+              <span class="sh-mono">${a.match_score != null ? a.match_score + '%' : '—'}</span>
+              <span class="sh-status-text sh-status-${SmartHire.escapeHtml(a.status)} text-capitalize">${SmartHire.escapeHtml(a.status.replace('_', ' '))}</span>
+            </div>
+          </div>
+        `).join('')
+      : '<div class="py-3">No applications received yet.</div>';
+  } catch (err) {
+    SmartHire.showToast(err.message, 'error');
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "app_shell.html" %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-2">
+    <div class="sh-card h-100">
+      <div class="small text-secondary">Users</div>
+      <div class="sh-stat-value" id="admUsers">—</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="sh-card h-100">
+      <div class="small text-secondary">Resumes</div>
+      <div class="sh-stat-value" id="admResumes">—</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="sh-card h-100">
+      <div class="small text-secondary">Jobs</div>
+      <div class="sh-stat-value" id="admJobs">—</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="sh-card h-100">
+      <div class="small text-secondary">Applications</div>
+      <div class="sh-stat-value" id="admApps">—</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="sh-card h-100">
+      <div class="small text-secondary">AI Analyses</div>
+      <div class="sh-stat-value" id="admAnalyses">—</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="sh-card h-100">
+      <div class="small text-secondary">Avg ATS</div>
+      <div class="sh-stat-value" id="admAvgAts">—</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="sh-card h-100">
+      <h2 class="h6 fw-bold mb-3">Breakdown by Role &amp; Status</h2>
+      <div id="admBreakdown" class="small text-secondary">Loading...</div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="sh-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0">Recent Platform Audit Events</h2>
+        <a href="/admin/audit" class="small text-decoration-none">Full audit log</a>
+      </div>
+      <div id="admAudits" class="small text-secondary">Loading...</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  try {
+    const d = await SmartHire.api('/api/admin/analytics');
+    const t = d.totals || {};
+    document.getElementById('admUsers').textContent = t.users ?? 0;
+    document.getElementById('admResumes').textContent = t.resumes ?? 0;
+    document.getElementById('admJobs').textContent = t.jobs ?? 0;
+    document.getElementById('admApps').textContent = t.applications ?? 0;
+    document.getElementById('admAnalyses').textContent = t.analyses ?? 0;
+    document.getElementById('admAvgAts').textContent = t.avg_ats_score != null ? t.avg_ats_score : '—';
+
+    const r = d.users_by_role || {};
+    const j = d.jobs_by_status || {};
+    const a = d.applications_by_status || {};
+    document.getElementById('admBreakdown').innerHTML = `
+      <div class="mb-3">
+        <div class="fw-semibold text-dark mb-1">Users by Role</div>
+        <div>Candidates: <span class="sh-mono">${r.candidate || 0}</span> · Recruiters: <span class="sh-mono">${r.recruiter || 0}</span> · Admins: <span class="sh-mono">${r.admin || 0}</span></div>
+      </div>
+      <div class="mb-3">
+        <div class="fw-semibold text-dark mb-1">Jobs by Status</div>
+        <div>Open: <span class="sh-mono">${j.open || 0}</span> · Paused: <span class="sh-mono">${j.paused || 0}</span> · Closed: <span class="sh-mono">${j.closed || 0}</span></div>
+      </div>
+      <div>
+        <div class="fw-semibold text-dark mb-1">Applications Pipeline</div>
+        <div>${Object.keys(a).length ? Object.entries(a).map(([k, v]) => `${SmartHire.escapeHtml(k.replace('_', ' '))}: <span class="sh-mono">${v}</span>`).join(' · ') : 'No applications yet'}</div>
+      </div>
+    `;
+
+    const logs = d.recent_audit_logs || [];
+    document.getElementById('admAudits').innerHTML = logs.length
+      ? logs.slice(0, 10).map(l => `
+          <div class="py-2 border-bottom d-flex justify-content-between gap-2">
+            <div class="text-truncate">
+              <span class="sh-mono fw-semibold text-dark">${SmartHire.escapeHtml(l.action)}</span>
+              <span class="text-muted"> · ${SmartHire.escapeHtml(l.actor_email || 'system')}</span>
+            </div>
+            <span class="sh-mono text-muted flex-shrink-0">${SmartHire.formatDate(l.created_at)}</span>
+          </div>
+        `).join('')
+      : 'No audit events recorded yet.';
+  } catch (err) {
+    SmartHire.showToast(err.message, 'error');
+  }
+});
+</script>
+{% endblock %}

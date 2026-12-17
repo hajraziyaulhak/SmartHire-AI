@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}SmartHire AI — AI Recruitment & ATS Intelligence Platform{% endblock %}
+
+{% block body %}
+<header class="sh-topbar sticky-top">
+  <div class="container py-2 d-flex align-items-center justify-content-between gap-4">
+    <a href="/" class="sh-brand">SmartHire AI</a>
+
+    <nav class="d-none md-flex d-md-flex align-items-center gap-4">
+      <a href="#capabilities" class="sh-nav-link">Capabilities</a>
+      <a href="#roles" class="sh-nav-link">Role Workspaces</a>
+      <a href="#workflow" class="sh-nav-link">How It Works</a>
+    </nav>
+
+    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+      {% if current_user %}
+        <a href="/dashboard" class="btn btn-primary btn-sm px-3">Open Workspace</a>
+      {% else %}
+        <a href="/login" class="btn btn-outline-secondary btn-sm px-3">Sign In</a>
+        <a href="/register" class="btn btn-primary btn-sm px-3">Get Started</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<section class="py-5 bg-white border-bottom">
+  <div class="container py-lg-4">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <div class="sh-meta-line mb-2">Resume Intelligence · ATS Scoring · Talent Matching</div>
+        <h1 class="display-5 fw-bold mb-3" style="text-wrap: balance;">
+          Structured hiring decisions backed by real resume parsing and Gemini analysis.
+        </h1>
+        <p class="lead text-secondary mb-4" style="max-width: 60ch;">
+          SmartHire AI connects candidates, recruiters, and platform administrators on a unified workspace. Upload PDF or DOCX resumes, score ATS alignment, match against live job descriptions, compare shortlisted talent, and export formal PDF reports.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+          {% if current_user %}
+            <a href="/dashboard" class="btn btn-primary btn-lg px-4">Go to {{ current_user.role | capitalize }} Dashboard</a>
+          {% else %}
+            <a href="/register" class="btn btn-primary btn-lg px-4">Create Account</a>
+            <a href="/login" class="btn btn-outline-dark btn-lg px-4">Sign In</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="sh-card bg-light">
+          <div class="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom">
+            <span class="fw-semibold">Platform Architecture</span>
+            <span class="sh-mono small text-primary">Flask · MySQL · Gemini</span>
+          </div>
+          <div class="row g-3">
+            <div class="col-6">
+              <div class="small text-muted">Resume Formats</div>
+              <div class="fw-semibold">PDF &amp; DOCX Extraction</div>
+            </div>
+            <div class="col-6">
+              <div class="small text-muted">AI Evaluation</div>
+              <div class="fw-semibold">ATS &amp; Job Match</div>
+            </div>
+            <div class="col-6">
+              <div class="small text-muted">Reports</div>
+              <div class="fw-semibold">ReportLab PDF Export</div>
+            </div>
+            <div class="col-6">
+              <div class="small text-muted">Access Control</div>
+              <div class="fw-semibold">Candidate · Recruiter · Admin</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="capabilities" class="py-5">
+  <div class="container">
+    <div class="mb-4">
+      <div class="sh-meta-line mb-1">Core Capabilities</div>
+      <h2 class="h3 fw-bold">Built for end-to-end recruitment workflows</h2>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="sh-card h-100">
+          <h3 class="h5 fw-bold mb-2">PDF &amp; DOCX Parsing</h3>
+          <p class="text-secondary small mb-0">
+            Extracts real text from multi-page PDFs with PyMuPDF and structured tables/paragraphs from Word documents with python-docx, stored securely in private user storage.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="sh-card h-100">
+          <h3 class="h5 fw-bold mb-2">ATS Audit &amp; Job Matching</h3>
+          <p class="text-secondary small mb-0">
+            Evaluates formatting, keywords, impact, and experience alignment against target roles using structured Gemini output, then saves full history in MySQL.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="sh-card h-100">
+          <h3 class="h5 fw-bold mb-2">Executive PDF Reports</h3>
+          <p class="text-secondary small mb-0">
+            Generates clean ReportLab PDF audit and comparison reports for every analysis run, ready for sharing with hiring panels or candidates.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="roles" class="py-5 bg-white border-top border-bottom">
+  <div class="container">
+    <div class="mb-4">
+      <div class="sh-meta-line mb-1">Role-Based Workspaces</div>
+      <h2 class="h3 fw-bold">Dedicated tools for every stakeholder</h2>
+    </div>
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="sh-card h-100">
+          <div class="sh-meta-line mb-1">01 · Candidate</div>
+          <h3 class="h5 fw-bold mb-2">Career &amp; Application Studio</h3>
+          <ul class="small text-secondary ps-3 mb-0">
+            <li>Upload and manage primary PDF/DOCX resumes</li>
+            <li>Run ATS compatibility audits &amp; skills extraction</li>
+            <li>Match resumes against open jobs or custom JDs</li>
+            <li>Rewrite bullet points with AI Resume Improver</li>
+            <li>Practice with AI Interview Prep &amp; Career Chat</li>
+            <li>Track applications and download PDF reports</li>
+          </ul>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="sh-card h-100">
+          <div class="sh-meta-line mb-1">02 · Recruiter</div>
+          <h3 class="h5 fw-bold mb-2">Hiring &amp; Comparison Pipeline</h3>
+          <ul class="small text-secondary ps-3 mb-0">
+            <li>Publish, pause, and manage open job postings</li>
+            <li>Review applicant resumes &amp; run AI job-fit scores</li>
+            <li>Advance candidates across hiring stages with notes</li>
+            <li>Search opted-in candidate resumes by skill</li>
+            <li>Compare 2–4 candidates side-by-side with Gemini</li>
+            <li>Export candidate evaluation reports as PDF</li>
+          </ul>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="sh-card h-100">
+          <div class="sh-meta-line mb-1">03 · Administrator</div>
+          <h3 class="h5 fw-bold mb-2">Governance &amp; Analytics</h3>
+          <ul class="small text-secondary ps-3 mb-0">
+            <li>Monitor platform-wide KPIs and ATS averages</li>
+            <li>Manage user accounts, roles, and active status</li>
+            <li>Moderate posted jobs across recruiters</li>
+            <li>Inspect security audit logs and AI usage</li>
+            <li>Verify MySQL, Gemini, and storage health</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="workflow" class="py-5">
+  <div class="container">
+    <div class="sh-card d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+      <div>
+        <h3 class="h5 fw-bold mb-1">Ready to test the platform?</h3>
+        <p class="small text-secondary mb-0">
+          Create a Candidate or Recruiter account, or claim the initial Administrator account if none exists yet.
+        </p>
+      </div>
+      <div class="d-flex gap-2 flex-shrink-0">
+        <a href="/register" class="btn btn-primary">Create Account</a>
+        <a href="/login" class="btn btn-outline-secondary">Sign In</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="py-4 border-top bg-white">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
+    <span>SmartHire AI Recruitment Platform</span>
+    <span>Powered by Python Flask · MySQL · SQLAlchemy · Google Gemini</span>
+  </div>
+</footer>
+{% endblock %}

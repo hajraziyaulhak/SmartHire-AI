@@ -1,0 +1,108 @@
+{% extends "app_shell.html" %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="sh-card">
+      <h2 class="h5 fw-bold mb-2">AI Resume Improvement Studio</h2>
+      <p class="small text-secondary mb-3">
+        Generate rewritten summaries, quantified bullet-point upgrades, and missing keyword recommendations grounded in your resume.
+      </p>
+      <form id="improveForm">
+        <div class="mb-3">
+          <label for="impResumeSelect" class="form-label small fw-semibold">Resume</label>
+          <select id="impResumeSelect" class="form-select" required></select>
+        </div>
+        <div class="mb-3">
+          <label for="impTargetRole" class="form-label small fw-semibold">Target Role (Optional)</label>
+          <input type="text" id="impTargetRole" class="form-control" placeholder="e.g., Staff Cloud Architect" />
+        </div>
+        <div class="mb-3">
+          <label for="impJobDesc" class="form-label small fw-semibold">Target Job Description (Optional)</label>
+          <textarea id="impJobDesc" class="form-control" rows="5" placeholder="Paste target job description for tailored bullet rewrites..."></textarea>
+        </div>
+        <button type="submit" id="improveBtn" class="btn btn-primary w-100">Generate Resume Improvements</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="sh-card" id="improveOutput">
+      <div class="text-center py-5 text-secondary small">
+        Select a resume and click "Generate Resume Improvements" to view concrete before/after bullet rewrites.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const sel = document.getElementById('impResumeSelect');
+  const out = document.getElementById('improveOutput');
+
+  try {
+    const data = await SmartHire.api('/api/resumes');
+    const resumes = data.resumes || [];
+    sel.innerHTML = resumes.length
+      ? resumes.map(r => `<option value="${r.id}">${SmartHire.escapeHtml(r.title)}</option>`).join('')
+      : '<option value="">No resumes uploaded yet</option>';
+  } catch (err) {
+    SmartHire.showToast(err.message, 'error');
+  }
+
+  document.getElementById('improveForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!sel.value) {
+      SmartHire.showToast('Please upload a resume first.', 'warning');
+      return;
+    }
+    const btn = document.getElementById('improveBtn');
+    SmartHire.setButtonLoading(btn, true, 'Generating rewrites...');
+    try {
+      const data = await SmartHire.api('/api/ai/improve-resume', {
+        method: 'POST',
+        body: {
+          resume_id: Number(sel.value),
+          target_role: document.getElementById('impTargetRole').value.trim(),
+          job_description: document.getElementById('impJobDesc').value.trim(),
+        },
+      });
+      const a = data.analysis;
+      const r = a.result || {};
+      out.innerHTML = `
+        <div class="d-flex justify-content-between align-items-center pb-3 border-bottom mb-3">
+          <div>
+            <div class="sh-meta-line">Resume Improvement · ${SmartHire.escapeHtml(a.model_name)}</div>
+            <h2 class="h5 fw-bold mb-0">${SmartHire.escapeHtml(a.target_job_title)}</h2>
+          </div>
+          <a href="/api/analyses/${a.id}/report.pdf" class="btn btn-outline-dark btn-sm">Download PDF</a>
+        </div>
+        <div class="mb-3">
+          <h3 class="h6 fw-bold">Rewritten Professional Summary</h3>
+          <div class="p-3 bg-light border rounded small">${SmartHire.escapeHtml(r.rewritten_summary)}</div>
+        </div>
+        <div class="mb-3">
+          <h3 class="h6 fw-bold">Bullet Point Upgrades</h3>
+          ${(r.improved_bullets || []).map(b => `
+            <div class="p-3 border rounded mb-2">
+              <div class="small text-muted mb-1"><strong>Original:</strong> ${SmartHire.escapeHtml(b.original)}</div>
+              <div class="small text-dark mb-1"><strong>Improved:</strong> ${SmartHire.escapeHtml(b.improved)}</div>
+              <div class="small text-secondary">${SmartHire.escapeHtml(b.rationale)}</div>
+            </div>
+          `).join('')}
+        </div>
+        ${(r.recommended_keywords?.length) ? `<div class="mb-3"><h3 class="h6 fw-bold">Recommended Keywords</h3><div class="small text-secondary">${SmartHire.escapeHtml(r.recommended_keywords.join(', '))}</div></div>` : ''}
+        ${(r.structural_improvements?.length) ? `<div class="mb-3"><h3 class="h6 fw-bold">Structural Improvements</h3><ul class="small text-secondary ps-3 mb-0">${r.structural_improvements.map(s => `<li>${SmartHire.escapeHtml(s)}</li>`).join('')}</ul></div>` : ''}
+        ${r.overall_polish_notes ? `<div class="small text-secondary"><strong>Notes:</strong> ${SmartHire.escapeHtml(r.overall_polish_notes)}</div>` : ''}
+      `;
+      SmartHire.showToast('Resume improvements generated and saved.', 'success');
+    } catch (err) {
+      SmartHire.showToast(err.message, 'error');
+    } finally {
+      SmartHire.setButtonLoading(btn, false);
+    }
+  });
+});
+</script>
+{% endblock %}

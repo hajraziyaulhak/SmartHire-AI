@@ -1,0 +1,176 @@
+{% extends "app_shell.html" %}
+{% block content %}
+<div class="sh-card mb-4">
+  <form id="candSearchForm" class="row g-2 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold">Skill, Keyword, or Candidate Name</label>
+      <input type="text" id="candQ" class="form-control form-control-sm" placeholder="Python, Kubernetes, SQL, Jane..." />
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Location</label>
+      <input type="text" id="candLoc" class="form-control form-control-sm" placeholder="Remote, Austin..." />
+    </div>
+    <div class="col-md-3">
+      <button type="submit" class="btn btn-primary btn-sm w-100">Search Talent Pool</button>
+    </div>
+  </form>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="sh-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0">Searchable Candidates</h2>
+        <span class="small text-muted" id="candSelectedCount">0 selected (pick 2–4)</span>
+      </div>
+      <div id="candResults" class="small text-secondary">Loading...</div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="sh-card mb-3">
+      <h2 class="h6 fw-bold mb-2">Side-by-Side AI Comparison</h2>
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Target Job Posting</label>
+        <select id="compareJobSelect" class="form-select form-select-sm"></select>
+      </div>
+      <button id="runCompareBtn" class="btn btn-primary btn-sm w-100" type="button">Compare Selected Candidates with Gemini</button>
+    </div>
+
+    <div class="sh-card" id="compareOutput">
+      <div class="text-center py-4 text-secondary small">
+        Select 2 to 4 candidates on the left and a target job posting above to generate a comparative hiring matrix.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const resultsEl = document.getElementById('candResults');
+  const countEl = document.getElementById('candSelectedCount');
+  const jobSel = document.getElementById('compareJobSelect');
+  const compareOut = document.getElementById('compareOutput');
+  const selectedIds = new Set();
+
+  function updateCount() {
+    countEl.textContent = `${selectedIds.size} selected (pick 2–4)`;
+  }
+
+  async function searchCandidates() {
+    const params = new URLSearchParams();
+    const q = document.getElementById('candQ').value.trim();
+    const loc = document.getElementById('candLoc').value.trim();
+    if (q) params.set('q', q);
+    if (loc) params.set('location', loc);
+
+    const d = await SmartHire.api('/api/recruiter/candidates/search?' + params.toString());
+    const cands = d.candidates || [];
+    if (!cands.length) {
+      resultsEl.innerHTML = '<div class="py-4 text-center text-muted">No searchable candidate resumes matched your query.</div>';
+      return;
+    }
+    resultsEl.innerHTML = cands.map(c => `
+      <div class="py-3 border-bottom">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <div class="form-check">
+            <input class="form-check-input js-pick-cand" type="checkbox" value="${c.candidate_id}" id="candChk${c.candidate_id}" ${selectedIds.has(c.candidate_id) ? 'checked' : ''} />
+            <label class="form-check-label" for="candChk${c.candidate_id}">
+              <div class="fw-bold text-dark">${SmartHire.escapeHtml(c.full_name)}</div>
+              <div class="sh-meta-line">${SmartHire.escapeHtml(c.headline || c.resume_title)} ${c.location ? '· ' + SmartHire.escapeHtml(c.location) : ''}</div>
+            </label>
+          </div>
+          <a href="/api/resumes/${c.resume_id}/download" class="btn btn-outline-secondary btn-sm flex-shrink-0">Resume</a>
+        </div>
+        ${(c.skills && c.skills.length) ? `<div class="small text-secondary mt-1">Skills: ${SmartHire.escapeHtml(c.skills.slice(0, 8).join(', '))}</div>` : ''}
+      </div>
+    `).join('');
+
+    resultsEl.querySelectorAll('.js-pick-cand').forEach(chk => {
+      chk.addEventListener('change', () => {
+        const id = Number(chk.value);
+        if (chk.checked) {
+          if (selectedIds.size >= 4) {
+            chk.checked = false;
+            SmartHire.showToast('You can compare up to 4 candidates at a time.', 'warning');
+            return;
+          }
+          selectedIds.add(id);
+        } else {
+          selectedIds.delete(id);
+        }
+        updateCount();
+      });
+    });
+  }
+
+  try {
+    const jd = await SmartHire.api('/api/jobs?mine=1');
+    const jobs = jd.jobs || [];
+    jobSel.innerHTML = jobs.length
+      ? jobs.map(j => `<option value="${j.id}">${SmartHire.escapeHtml(j.title)}</option>`).join('')
+      : '<option value="">Create a job posting first</option>';
+    await searchCandidates();
+  } catch (err) {
+    SmartHire.showToast(err.message, 'error');
+  }
+
+  document.getElementById('candSearchForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    searchCandidates().catch(err => SmartHire.showToast(err.message, 'error'));
+  });
+
+  document.getElementById('runCompareBtn').addEventListener('click', async () => {
+    if (!jobSel.value) {
+      SmartHire.showToast('Please create and select a job posting first.', 'warning');
+      return;
+    }
+    if (selectedIds.size < 2) {
+      SmartHire.showToast('Select at least 2 candidates to compare.', 'warning');
+      return;
+    }
+    const btn = document.getElementById('runCompareBtn');
+    SmartHire.setButtonLoading(btn, true, 'Comparing candidates...');
+    try {
+      const d = await SmartHire.api('/api/recruiter/candidates/compare', {
+        method: 'POST',
+        body: {
+          job_id: Number(jobSel.value),
+          candidate_ids: Array.from(selectedIds),
+        },
+      });
+      const a = d.analysis;
+      const r = a.result || {};
+      compareOut.innerHTML = `
+        <div class="d-flex justify-content-between align-items-center pb-3 border-bottom mb-3">
+          <div>
+            <div class="sh-meta-line">Top Pick: ${SmartHire.escapeHtml(r.top_candidate_name)}</div>
+            <h3 class="h6 fw-bold mb-0">${SmartHire.escapeHtml(a.target_job_title)}</h3>
+          </div>
+          <a href="/api/analyses/${a.id}/report.pdf" class="btn btn-outline-dark btn-sm">Download PDF</a>
+        </div>
+        <p class="small text-secondary">${SmartHire.escapeHtml(r.executive_recommendation)}</p>
+        ${(r.comparisons || []).map(c => `
+          <div class="p-3 border rounded mb-2">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <strong>#${c.rank} · ${SmartHire.escapeHtml(c.candidate_name)}</strong>
+              <span class="sh-mono fw-bold text-primary">${c.fit_score}/100</span>
+            </div>
+            <div class="small text-secondary mb-1"><strong>Strengths:</strong> ${SmartHire.escapeHtml((c.matched_strengths || []).join('; '))}</div>
+            <div class="small text-secondary mb-1"><strong>Risks:</strong> ${SmartHire.escapeHtml((c.key_risks || []).join('; '))}</div>
+            <div class="small text-muted"><strong>Interview Focus:</strong> ${SmartHire.escapeHtml(c.interview_focus)}</div>
+          </div>
+        `).join('')}
+      `;
+      SmartHire.showToast('Comparison complete.', 'success');
+    } catch (err) {
+      SmartHire.showToast(err.message, 'error');
+    } finally {
+      SmartHire.setButtonLoading(btn, false);
+    }
+  });
+});
+</script>
+{% endblock %}

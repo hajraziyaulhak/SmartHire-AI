@@ -1,0 +1,180 @@
+{% extends "app_shell.html" %}
+{% block content %}
+<div class="sh-card mb-4">
+  <form id="jobSearchForm" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Keyword or Title</label>
+      <input type="text" id="filterQ" class="form-control form-control-sm" placeholder="Python, Product Manager, React..." />
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Location</label>
+      <input type="text" id="filterLoc" class="form-control form-control-sm" placeholder="Remote, New York..." />
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Type</label>
+      <select id="filterType" class="form-select form-select-sm">
+        <option value="">All Types</option>
+        <option value="full_time">Full-time</option>
+        <option value="part_time">Part-time</option>
+        <option value="contract">Contract</option>
+        <option value="remote">Remote</option>
+        <option value="internship">Internship</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Level</label>
+      <select id="filterLevel" class="form-select form-select-sm">
+        <option value="">All Levels</option>
+        <option value="entry">Entry</option>
+        <option value="mid">Mid</option>
+        <option value="senior">Senior</option>
+        <option value="lead">Lead</option>
+      </select>
+    </div>
+    <div class="col-md-1">
+      <button type="submit" class="btn btn-primary btn-sm w-100">Filter</button>
+    </div>
+  </form>
+</div>
+
+<div id="jobsList" class="row g-3">
+  <div class="col-12 text-secondary small">Loading open jobs...</div>
+</div>
+
+<!-- Apply Modal -->
+<div class="modal fade" id="applyModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form class="modal-content" id="applyForm">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="applyModalTitle">Apply to Position</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="applyJobId" />
+        <div class="mb-3">
+          <label for="applyResumeSelect" class="form-label small fw-semibold">Select Resume</label>
+          <select id="applyResumeSelect" class="form-select" required></select>
+        </div>
+        <div class="mb-3">
+          <label for="applyCoverNote" class="form-label small fw-semibold">Cover Note (Optional)</label>
+          <textarea id="applyCoverNote" class="form-control" rows="4" placeholder="Briefly explain why you are a strong fit..."></textarea>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="applyRunMatch" checked />
+          <label class="form-check-label small" for="applyRunMatch">
+            Include Gemini AI job-match score with my application
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" id="applySubmitBtn" class="btn btn-primary btn-sm">Submit Application</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const jobsList = document.getElementById('jobsList');
+  const applyModal = new bootstrap.Modal(document.getElementById('applyModal'));
+  const applyResumeSel = document.getElementById('applyResumeSelect');
+
+  async function loadResumes() {
+    const d = await SmartHire.api('/api/resumes');
+    const list = d.resumes || [];
+    applyResumeSel.innerHTML = list.length
+      ? list.map(r => `<option value="${r.id}">${SmartHire.escapeHtml(r.title)}</option>`).join('')
+      : '<option value="">No resumes uploaded — upload one first</option>';
+  }
+
+  async function loadJobs() {
+    const params = new URLSearchParams();
+    const q = document.getElementById('filterQ').value.trim();
+    const loc = document.getElementById('filterLoc').value.trim();
+    const type = document.getElementById('filterType').value;
+    const level = document.getElementById('filterLevel').value;
+    if (q) params.set('q', q);
+    if (loc) params.set('location', loc);
+    if (type) params.set('employment_type', type);
+    if (level) params.set('experience_level', level);
+
+    const data = await SmartHire.api('/api/jobs?' + params.toString());
+    const jobs = data.jobs || [];
+    if (!jobs.length) {
+      jobsList.innerHTML = '<div class="col-12"><div class="sh-card text-center text-secondary small py-4">No open jobs matched your filters.</div></div>';
+      return;
+    }
+
+    jobsList.innerHTML = jobs.map(j => `
+      <div class="col-md-6">
+        <div class="sh-card h-100 d-flex flex-column justify-content-between">
+          <div>
+            <div class="sh-meta-line mb-1">${SmartHire.escapeHtml(j.company_name)} · ${SmartHire.escapeHtml(j.location)} · ${SmartHire.escapeHtml((j.employment_type || '').replace('_', ' '))}</div>
+            <h2 class="h5 fw-bold mb-2">${SmartHire.escapeHtml(j.title)}</h2>
+            <p class="small text-secondary mb-2">${SmartHire.escapeHtml((j.description || '').slice(0, 220))}${(j.description || '').length > 220 ? '...' : ''}</p>
+            ${(j.required_skills && j.required_skills.length) ? `<div class="small text-muted mb-3">Skills: ${SmartHire.escapeHtml(j.required_skills.join(', '))}</div>` : ''}
+          </div>
+          <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+            <span class="sh-mono small text-secondary">
+              ${(j.salary_min || j.salary_max) ? `${SmartHire.escapeHtml(j.currency)} ${j.salary_min ?? ''}${j.salary_max ? '–' + j.salary_max : ''}` : SmartHire.escapeHtml(j.experience_level)}
+            </span>
+            ${j.has_applied
+              ? '<span class="sh-status-text sh-status-submitted">Applied</span>'
+              : `<button class="btn btn-primary btn-sm js-open-apply" data-id="${j.id}" data-title="${SmartHire.escapeHtml(j.title)}">Apply Now</button>`
+            }
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    jobsList.querySelectorAll('.js-open-apply').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('applyJobId').value = btn.dataset.id;
+        document.getElementById('applyModalTitle').textContent = `Apply: ${btn.dataset.title}`;
+        applyModal.show();
+      });
+    });
+  }
+
+  document.getElementById('jobSearchForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    loadJobs().catch(err => SmartHire.showToast(err.message, 'error'));
+  });
+
+  document.getElementById('applyForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!applyResumeSel.value) {
+      SmartHire.showToast('Please upload a resume before applying.', 'warning');
+      return;
+    }
+    const btn = document.getElementById('applySubmitBtn');
+    const jobId = document.getElementById('applyJobId').value;
+    SmartHire.setButtonLoading(btn, true, 'Submitting...');
+    try {
+      await SmartHire.api(`/api/jobs/${jobId}/apply`, {
+        method: 'POST',
+        body: {
+          resume_id: Number(applyResumeSel.value),
+          cover_note: document.getElementById('applyCoverNote').value.trim(),
+          run_ai_match: document.getElementById('applyRunMatch').checked,
+        },
+      });
+      applyModal.hide();
+      e.target.reset();
+      document.getElementById('applyRunMatch').checked = true;
+      SmartHire.showToast('Application submitted!', 'success');
+      loadJobs();
+    } catch (err) {
+      SmartHire.showToast(err.message, 'error');
+    } finally {
+      SmartHire.setButtonLoading(btn, false);
+    }
+  });
+
+  await Promise.all([loadResumes(), loadJobs()]);
+});
+</script>
+{% endblock %}
